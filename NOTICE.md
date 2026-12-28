@@ -1,6 +1,6 @@
 # 来源和权利
 
-本仓原创实现沿用 Vivy 与 Fluorite 的 [MITNC-1.0 条款](LICENSE)，属于自定义许可。仓库为私有。调试包不可作为正式发行包。与宿主一起编译或分发时，另行保留 Vivy 的 LICENSE、THIRD_PARTY.md 和其依赖要求。
+本仓原创实现沿用 Vivy 与 Fluorite 的 [MITNC-1.0 条款](LICENSE)，属于自定义许可。调试包不可作为正式发行包。与宿主一起编译或分发时，另行保留 Vivy 的 LICENSE、THIRD_PARTY.md 和其依赖要求。
 
 | 核对对象 | 取舍 |
 | --- | --- |

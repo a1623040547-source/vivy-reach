@@ -11,7 +11,11 @@ adb -s "$SERIAL" install sample/build/outputs/apk/amber/debug/sample-amber-debug
 adb -s "$SERIAL" install sample/build/outputs/apk/jade/debug/sample-jade-debug.apk
 ```
 
-In an idle Vivy source project with full access, open **Skills → Skill Creator → Installed skills and sources → Review source manually → Choose file**. Inspect [Reach](dist/reach.patch.txt) and the project binding before building and confirming the update. Check the draft after cancellation. Start a new turn after installation. To remove the compiled module, review and remove its reference and source, then rebuild. Disabling a project reference leaves the device grant intact. Revoke that separately.
+In a [Vivy](https://github.com/a1623040547-source/Vivy) source project, send this request in chat. Review the changes before installing the updated host. Native Skills run with Vivy’s permissions.
+
+> Add the standard Reach Skill from https://github.com/a1623040547-source/vivy-reach
+
+Review the [manifest](application/skills/reach/skill.json). The companion app and device authorization are separate. Disabling a project reference leaves the device grant intact. Revoke it on the target device.
 
 ## Boundaries
 

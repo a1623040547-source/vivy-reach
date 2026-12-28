@@ -9,6 +9,8 @@ Reach lets a Vivy chat interact with visible Android controls on a device you ow
 | Same device | Local Android IPC, no listening port | Choose a scope for 1, 4 or 8 hours. |
 | Second device | Private IPv4 network with pinned TLS 1.3 | Confirm each step on the target for up to 15 minutes. |
 
+[Skill source](application/skills/reach/) · [Install from a project chat](INTEGRATION.md)
+
 ## Try the sample
 
 1. [Build and install](INTEGRATION.md) the Android app, offline samples and Vivy Skill. The standard build needs no Shizuku service.
@@ -26,3 +28,7 @@ Launch Reach directly on the target, choose the apps and open a short session. U
 [Integration and limits](INTEGRATION.md) · [Optional Shizuku checks](SHIZUKU.md) · [Testing](QA.md) · [License](LICENSE) · [Notices](NOTICE.md)
 
 For private testing with consent. This project makes no claim of eligibility for Google Play distribution. Review the [Accessibility API policy](https://support.google.com/googleplay/android-developer/answer/10964491?hl=en).
+
+## License
+
+Original work is available under [MITNC-1.0](LICENSE). It excludes certain parties and is not OSI-approved. Third-party terms still apply.
