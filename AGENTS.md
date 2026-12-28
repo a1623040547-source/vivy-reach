@@ -1,7 +1,9 @@
-# Reach 工作约定
+# Working on Reach
 
-- 在独立 dev 工程交付。先查当前目录、已有改动、任务目标和复现入口。主 Vivy 只读，构建、导入和验证在独立克隆进行。跨团队接口见 INTEGRATION.md。
-- 以用户进入 Skills、从系统设置授权、回普通聊天、观察外部应用结果为验收路径。分别报告离线契约、合成协议、真实模型、实际安装和设备行为，不用任一结果代替其他层。
-- 只在自己的无数据设备测试。明确 adb 序列号，核对 AVD 名称。不要访问无关设备，不修改授权数据库，不自动处理真实凭据、配对码、保护内容或锁屏。收尾在系统设置撤权并关闭自己的测试服务。
-- 普通执行端和远程模式都不得依赖 Shizuku。只有 enhanced 引入 SDK。不增加任意命令、任意路径或通用 Binder 转发接口。拒绝后不切换执行方式，不重放状态未知的写操作。
-- 使用 Gradle 单 worker，避免设备和构建资源争用。源码变更后重建 dist，回读补丁与 APK，按 QA.md 保留无敏感数据的证据。提交前核对文件清单和许可证。不要提交本地证书、二进制安装包、真实对话和个人日志。
+Work on dev in a separate checkout. Check local changes first. Use a read-only host clone and an isolated build. Follow [integration boundaries](INTEGRATION.md).
+
+Test only on your own clean devices. Verify the AVD and target an explicit serial. Never automate credentials, pairing, protected content, unlocking or system consent. Leave authorization databases alone. Revoke access in Settings and stop test providers after each run.
+
+Only enhanced may depend on Shizuku. Keep both normal modes independent. Do not add arbitrary commands, paths or Binder forwarding. Stop on denial. Never replay an uncertain write.
+
+Use one Gradle worker. Regenerate dist after source changes. Verify the installed source and follow [QA](QA.md) through Skills, Android authorization, chat and the target screen. Report protocol, model and device outcomes separately. Review licenses and staged paths. Exclude certificates, APKs, real chats and personal logs.
