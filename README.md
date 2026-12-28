@@ -32,7 +32,7 @@
 
 从 **Skills → Reach → 选择应用并授权 → Shizuku** 进入，也可直接打开增强版 Reach。无需先授权无障碍。状态页提供官方获取或启动入口，服务在线才可请求授权。仅在手机上手动检查屏幕尺寸，Agent 没有通用 Shell 入口。[安装、权限和实测限制](SHIZUKU.md)
 
-如需给 Agent 增加启用指南，在 Reach 0.2.0 安装后通过相同 Creator 文件入口导入 [reach_shizuku 0.1.0](dist/reach_shizuku.patch.txt)。该组合引用已有 Reach，只提供按需指南，不安装执行端或 Shizuku，不创建新工具。详见[组合依赖](INTEGRATION.md)。
+Vivy 584 可在 **Skills → Skill Creator → Import and manage skills → Choose file** 单独选择 [reach_shizuku 0.2.0](dist/reach_shizuku.patch.txt)，核对来源后点 Install skill。无需重编译。在同页停用、重新启用或 Remove。新开聊天可查看指南。只查说明无需安装 Reach。查询连接状态需先安装上面的 Reach 0.2.0，并且已有可信本机授权。指南不会安装执行端或 Shizuku。详见[依赖与权限](INTEGRATION.md)。
 
 ### 可选的另一台手机
 

@@ -23,12 +23,20 @@ const guide=Object.fromEntries(['skill.json','setup.json'].map(file=>
 sandbox.editable=p=>p.startsWith('application/skills/')
 sandbox.toolset=()=>({}) // No package-local recipes.
 sandbox.qualityCatalog=()=>{} // No custom quality rules in either package.
-assert.throws(()=>sandbox.skillCatalog(guide),/Missing Skill member: reach/)
+const standalone=sandbox.skillCatalog(guide)
+assert.equal(standalone.length,1)
+const portable=JSON.parse(guide[child+'skill.json'])
+for (const key of ['members','hostTools','nativeEntry','sources','modules','rules'])
+  assert.equal(Object.hasOwn(portable,key),false)
+assert.equal(portable.runtime,'runtime')
+assert.ok(portable.agentGuide.includes('core_info(member=reach, refresh=true)'))
+assert.ok(portable.agentGuide.includes('version '+manifest.version))
+assert.equal(manifest.actionSpecs.lookup.effect,'read')
 const base={'application/skills/reach/skill.json':JSON.stringify(manifest)}
 assert.equal(sandbox.skillCatalog(base).length,1)
 const both={...base,...guide}
 const info=sandbox.skillCatalog(both).find(item=>item.id==='reach_shizuku')
-assert.deepEqual([...info.members],['reach'])
+assert.deepEqual([...info.members],[])
 assert.equal(info.actions.length,0)
-assert.equal(sandbox.skillPackage(both,info.id).resource('setup').entries.length,2)
-console.log('Optional guide, base-only and missing member passed')
+assert.equal(sandbox.skillPackage(both,info.id).resource('setup').entries.length,3)
+console.log('Standalone guide, combined catalog and read-only dependency contract passed')

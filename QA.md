@@ -2,7 +2,26 @@
 
 目标是在用户授权的同一台 Android 上，从 Vivy 普通聊天驱动外部应用，回读结果，确认范围、续时、停止、熄屏和中断行为。隔离设备为独立 ReachQA AVD，Android 15 API 35、ARM64、720×1440，未登录个人账号。使用两个离线示例。未对其他 AVD 或用户手机授权。
 
-## 可重现的安装
+## 584.1 · 指南 0.2.0 与基础包 0.2.0
+
+使用独立 Vivy 889b63e 检出与 ReachQA。团队发布 APK 584 与下载副本 SHA-256 一致，为 `8311ad2ffd544aea2c73b3bf94473b433f9084cb5e50f1ddfdb78723e7eab722`。未改动宿主工作树。584.1 预检复现旧指南 members 被拒绝。新指南 SHA-256 为 `99cfe20b049c9b8c3a909b0c4b6b5d2cd9eb20800d8e612fd2b60caaccadfa99`，dataOnly=true、hostChanges=false、2 文件。基础包未改，dataOnly=false、hostChanges=false、3 文件。
+
+1. 在 584 的 Skills → Skill Creator → Import and manage skills → Choose file 导入指南并核对信任。[指南单独启用](evidence/guide584.png)。新聊天输入 ReachQA Catalog，本地协议测试端先以 core_info 查看指南，再以 skill_call 读取 setup 三项，然后查询 reach，返回 no_matching_member，停在手动说明。
+2. 从同一文件入口选 reach.patch.txt，核对后点 Verify and build update。隔离系统设置允许 Vivy 安装更新。[安装回执](evidence/updated585.png)及系统回读均确认本机自构建 585，安装者 app.vivy.android.dev。回读 APK SHA-256 为 `d5aa65f983db280f4a13bb05b385e2b6d98d8f027079857072b852b6ae25cc61`。用宿主 bench/skill_discovery.py 校验 Installed source matched 303。585 为测试机本地版本号。
+3. 新聊天再测 ReachQA Catalog。指南与资源仍可读，core_info 对 reach 返回 available=true、0.2.0、operations 含 lookup 且 effect=read。未授权无障碍，测试到能力发现为止。此检查由测试端执行，未证明真实模型遵循指引。
+4. Creator 停用指南后，原页重选同一文件替换遇到一次[项目已变更](evidence/review585.png)。取消并退出到 Skills，重进 Creator 重新审核成功，[仍停用](evidence/disabled585.png)。此项仅为同版本重装。再启用，点 Remove 并确认。[管理页已移除](evidence/removed585.png)，新聊天查询 reach_shizuku 返回 no_matching_member，[基础包仍在](evidence/base585.png)。未卸载编译型基础包。收尾确认允许安装来源为 deny，已启用无障碍为空，关闭测试端与 AVD。未安装 Shizuku 服务或测试真机。
+
+复核时将 HOST 指向该独立源码目录，J 指向 org.json 20240303 JAR，APK 为干净 584，INSTALLED 为从测试机回读的本机更新包。聊天测试端配置沿用下文，每轮新建聊天。
+
+```sh
+python3 tools/package.py --check
+node tools/contract.cjs "$HOST"
+python3 -B tools/check_catalog.py "$HOST"
+python3 "$HOST/bench/skill_discovery.py" "$J" "$APK" dist/reach_shizuku.patch.txt
+python3 "$HOST/bench/skill_discovery.py" "$J" "$APK" dist/reach.patch.txt "$INSTALLED"
+```
+
+## 历史基线 535.1 · 可重现的安装
 
 1. 依 README 安装 phone 和两个 sample 调试包。使用基线 Vivy dev 72722d2、Gradle 8.13、SDK 36。私有仓通过系统文件选择器打开原始 Git 补丁。用 `python3 tools/package.py --check` 核对分发内容，`node tools/contract.cjs ../vivy` 检查 Worker 对成功、未知、拒绝、状态和观察回执的解释。
 2. 单独编译无 Reach 的基线 563。在可信 Vivy 克隆运行 `python3 bench/skill_discovery.py JSON_JAR BASE_APK /absolute/path/dist/reach.patch.txt`。实测确认 535.1、8 项规范资源。补丁 SHA-256 为 `58fe2e5c1615dde0d29faef066aa4b279c1cec51a54e8908b1320f878228115e`，Creator 接受 3 个文件，hostChanges=false，拒绝重复 ID、错误的 hostApi 和损坏的 HTTP 资源。

@@ -15,6 +15,22 @@ def decide(req):
     trace=[m['content'] for m in section if m.get('role')=='tool']
     names=[t.get('function',{}).get('name') for t in req['tools']]
     print('step',len(trace),'skill_call' in names,flush=True)
+    if 'Catalog' in str(section[0]['content']):
+        if not trace: return ('core_info',dict(member='reach_shizuku',refresh=True)),False
+        reply=str(trace[-1])
+        print('catalog',reply[:500],flush=True)
+        if len(trace)==1:
+            if 'reach_shizuku' not in reply or 'setup' not in reply: return 'Guide unavailable',False
+            return ('skill_call',dict(namespace='reach_shizuku',action='resource',args={'name':'setup'})),False
+        if len(trace)==2:
+            if 'status_01' not in reply and 'lookup' not in reply:return 'Resource unavailable',False
+            return ('core_info',dict(member='reach',refresh=True)),False
+        try:
+            row=json.loads(reply)['members'][0]
+            ready=(row['id']=='reach' and row['available'] is True and row['version']=='0.2.0'
+                   and 'lookup' in row['operations'] and row['actionSpecs']['lookup']['effect']=='read')
+        except (ValueError,KeyError,IndexError,TypeError): ready=False
+        return ('Reach contract present' if ready else 'Manual guide only'),False
     if trace:
         text=str(trace[-1])
         print('response',text[:420] if 'Slate' not in str(section[0]['content']) else ('blocked' if 'window_unavailable' in text and 'nodes' not in text else 'check'),flush=True)

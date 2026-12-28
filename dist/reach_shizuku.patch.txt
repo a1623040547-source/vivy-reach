@@ -1,34 +1,45 @@
 diff --git a/application/skills/reach_shizuku/setup.json b/application/skills/reach_shizuku/setup.json
 new file mode 100644
-index 000000000000..f514eab296f9
+index 000000000000..2d0ade6be2c9
 --- /dev/null
 +++ b/application/skills/reach_shizuku/setup.json
-@@ -0,0 +1,7 @@
+@@ -0,0 +1,17 @@
 +{
 +  "description": "Shizuku · 本机连接与启用",
 +  "entries": [
-+    {"title":"状态","text":"普通操作无需 Shizuku。没有字段或会话不可用时请用户查看增强版 Reach 的 Shizuku 页。missing 表示未安装，offline 表示未连接，update 需核对服务版本，unsupported 为不支持的身份，permission 待用户授权，denied 已拒绝，ready 表示已连接并有权限。unknown 仅表示没有该操作记录。"},
-+    {"title":"引导","text":"只提供 https://shizuku.rikka.app/guide/setup/ 官方说明。用户自行决定是否安装并在可信网络手动配对、启动、授权。不要索取配对码。重启后先检查服务，已配对时通常只需重新启动。拒绝或断开后停止增强操作。屏幕尺寸检查只能由用户在增强页点按。"}
++    {
++      "title": "需求与安装",
++      "text": "指南无需安装执行端。聊天状态查询依赖当前任务可用的 Reach 0.2.0 和只读 lookup。先通过 Creator 核对来源和摘要，安装 reach.patch.txt 并完成系统更新，确认当前工程绑定后另开任务。若无本机授权或增强版执行端，请直接打开增强页核对。安装指南不授予任何权限。"
++    },
++    {
++      "title": "状态",
++      "text": "普通操作无需 Shizuku。没有字段或会话不可用时请用户查看增强版 Reach 的 Shizuku 页。missing 表示未安装，offline 表示未连接，update 需核对服务版本，unsupported 为不支持的身份，permission 待用户授权，denied 已拒绝，ready 表示已连接并有权限。unknown 仅表示没有该操作记录。"
++    },
++    {
++      "title": "引导",
++      "text": "只提供 https://shizuku.rikka.app/guide/setup/ 官方说明。用户自行决定是否安装并在可信网络手动配对、启动、授权。不要索取配对码。重启后先检查服务，已配对时通常只需重新启动。拒绝或断开后停止增强操作。屏幕尺寸检查只能由用户在增强页点按。"
++    }
 +  ]
 +}
 diff --git a/application/skills/reach_shizuku/skill.json b/application/skills/reach_shizuku/skill.json
 new file mode 100644
-index 000000000000..b4c92c29350f
+index 000000000000..590117be165d
 --- /dev/null
 +++ b/application/skills/reach_shizuku/skill.json
-@@ -0,0 +1,15 @@
+@@ -0,0 +1,16 @@
 +{
 +  "schema": 2,
 +  "hostApi": 1,
 +  "runtime": "runtime",
 +  "id": "reach_shizuku",
-+  "version": "0.1.0",
++  "version": "0.2.0",
 +  "name": "Reach · Shizuku",
 +  "description": "Optional setup and connection status guide for Reach Enhanced. No command execution.",
 +  "descriptionZh": "可选增强指南，协助查看本机 Shizuku 状态与手动启用步骤。",
-+  "members": ["reach"],
 +  "ui": false,
-+  "resources": {"setup":"setup.json"},
-+  "agentGuide": "On explicit setup requests read setup. Only in an existing authorized local Reach session call reach.lookup with id status_01 and read data.shizuku. Never handle pairing codes or permissions, change settings, execute commands or request additional access to check status. Otherwise guide the user to the enhanced phone app.",
-+  "agentGuideZh": "用户需要时查看 setup。仅在已有本机授权时使用 reach.lookup 查询 id 为 status_01 的 data.shizuku。其余情况引导用户打开增强版执行端。不得处理配对码、授权、修改系统设置、执行命令或为查询而额外索权。"
++  "resources": {
++    "setup": "setup.json"
++  },
++  "agentGuide": "For explicit setup requests read setup via skill_call(namespace=reach_shizuku, action=resource, args={name:setup}). Guide works alone. For connection status first query core_info(member=reach, refresh=true) in this task. Require exact id reach, available=true, version 0.2.0, operations including lookup and actionSpecs.lookup.effect=read. If missing, changed, blocked or untrusted, offer manual guidance only. Never substitute another Skill. Only with a known authorized local session use reach.lookup id status_01. Missing data.shizuku or unavailable means status unknown. Do not grant permissions, handle pairing codes, change settings, run commands or request access to check status.",
++  "agentGuideZh": "指南可独立阅读。用户要求查询连接时先调用 core_info(member=reach, refresh=true)，确认当前任务中 id=reach、available=true、version=0.2.0、operations 含 lookup 且 actionSpecs.lookup.effect=read。仅在可信且已有本机授权时查询 reach.lookup，id 为 status_01。缺少 data.shizuku 时状态未知。缺失、变更、受限时只提供 setup 指引，不能用同名工具替代。禁止处理配对码、授予权限、修改设置、执行命令或为查询而索权。"
 +}

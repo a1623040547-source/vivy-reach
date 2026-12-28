@@ -3,13 +3,14 @@
   "hostApi": 1,
   "runtime": "runtime",
   "id": "reach_shizuku",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "name": "Reach · Shizuku",
   "description": "Optional setup and connection status guide for Reach Enhanced. No command execution.",
   "descriptionZh": "可选增强指南，协助查看本机 Shizuku 状态与手动启用步骤。",
-  "members": ["reach"],
   "ui": false,
-  "resources": {"setup":"setup.json"},
-  "agentGuide": "On explicit setup requests read setup. Only in an existing authorized local Reach session call reach.lookup with id status_01 and read data.shizuku. Never handle pairing codes or permissions, change settings, execute commands or request additional access to check status. Otherwise guide the user to the enhanced phone app.",
-  "agentGuideZh": "用户需要时查看 setup。仅在已有本机授权时使用 reach.lookup 查询 id 为 status_01 的 data.shizuku。其余情况引导用户打开增强版执行端。不得处理配对码、授权、修改系统设置、执行命令或为查询而额外索权。"
+  "resources": {
+    "setup": "setup.json"
+  },
+  "agentGuide": "For explicit setup requests read setup via skill_call(namespace=reach_shizuku, action=resource, args={name:setup}). Guide works alone. For connection status first query core_info(member=reach, refresh=true) in this task. Require exact id reach, available=true, version 0.2.0, operations including lookup and actionSpecs.lookup.effect=read. If missing, changed, blocked or untrusted, offer manual guidance only. Never substitute another Skill. Only with a known authorized local session use reach.lookup id status_01. Missing data.shizuku or unavailable means status unknown. Do not grant permissions, handle pairing codes, change settings, run commands or request access to check status.",
+  "agentGuideZh": "指南可独立阅读。用户要求查询连接时先调用 core_info(member=reach, refresh=true)，确认当前任务中 id=reach、available=true、version=0.2.0、operations 含 lookup 且 actionSpecs.lookup.effect=read。仅在可信且已有本机授权时查询 reach.lookup，id 为 status_01。缺少 data.shizuku 时状态未知。缺失、变更、受限时只提供 setup 指引，不能用同名工具替代。禁止处理配对码、授予权限、修改设置、执行命令或为查询而索权。"
 }

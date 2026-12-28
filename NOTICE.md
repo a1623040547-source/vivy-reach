@@ -4,7 +4,7 @@
 
 | 核对对象 | 取舍 |
 | --- | --- |
-| [Vivy 72722d2](https://github.com/a1623040547-source/Vivy/tree/72722d2c95d6bfebdb8366b30ccd9bedcd14f6b0) 与 [Fluorite](https://github.com/a1623040547-source/vivy-fluorite) | 参照外部包、SkillModule 和 Creator 契约，复用宿主的页面、工具发现、授权交互及构建。两者均采用 MITNC-1.0。仓内没有宿主、主题素材或签名材料。 |
+| [Vivy 584.1](https://github.com/a1623040547-source/Vivy/tree/889b63e)、[旧基线 72722d2](https://github.com/a1623040547-source/Vivy/tree/72722d2c95d6bfebdb8366b30ccd9bedcd14f6b0) 与 [Fluorite](https://github.com/a1623040547-source/vivy-fluorite) | 参照外部包、SkillModule 和 Creator 契约，复用宿主的页面、工具发现、授权交互及构建。两者均采用 MITNC-1.0。仓内没有宿主、主题素材或签名材料。 |
 | [MaaFramework v6.0.0](https://github.com/MaaXYZ/MaaFramework/releases/tag/v6.0.0) · [LGPL-3.0](https://github.com/MaaXYZ/MaaFramework/blob/v6.0.0/LICENSE) | ADB 控制器需设备调试授权，图像识别和自定义控制器可供另行研究。普通无 Root 应用不能因引用框架获得 ADB 权限。此版不链接、不复制、不分发。 |
 | [MaaAssistantArknights v6.23.5](https://github.com/MaaAssistantArknights/MaaAssistantArknights/releases/tag/v6.23.5) · [AGPL-3.0](https://github.com/MaaAssistantArknights/MaaAssistantArknights/blob/v6.23.5/LICENSE) | 特定游戏自动化不属于本任务。未使用代码、模型、模板或二进制。 |
 
