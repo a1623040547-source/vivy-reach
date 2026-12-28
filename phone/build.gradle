@@ -1,0 +1,14 @@
+plugins { id 'com.android.application' version '8.13.2' }
+android {
+    namespace 'dev.reach'
+    compileSdk 36
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+    defaultConfig {
+        testInstrumentationRunner "dev.reach.Probe"
+        applicationId 'dev.reach'
+        minSdk 34
+        targetSdk 36
+        versionCode 1
+        versionName '0.1.0'
+    }
+}

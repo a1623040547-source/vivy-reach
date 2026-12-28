@@ -1,0 +1,11 @@
+plugins { id 'com.android.application' version '8.13.2' }
+android {
+    namespace 'dev.sample'
+    compileSdk 36
+    defaultConfig { minSdk 34; targetSdk 36 }
+    flavorDimensions 'screen'
+    productFlavors {
+        amber { dimension 'screen'; applicationId 'dev.sample.amber' }
+        jade { dimension 'screen'; applicationId 'dev.sample.jade' }
+    }
+}
