@@ -55,16 +55,26 @@ final class LocalSession {
             CompletableFuture<JSONObject> result=new CompletableFuture<>();
             result.thenAccept(value->{
                 try {
-                    if(Bridge.extraStatus!=null && "status".equals(request.optString("op")))
+                    if(Bridge.extraStatus!=null && Set.of("status","session").contains(request.optString("op")))
                         value.put("shizuku",Bridge.extraStatus.get());
                     Message response=Message.obtain();
                     response.getData().putString("result",value.put("id",request.optString("id")).toString());
                     dest.send(response);
                 } catch(Exception failure) { disconnect(); }
             });
-            owner.receive(owner.link,request,result);
+            if ("session".equals(request.optString("op"))) {
+                result.complete(scope());
+            } else owner.receive(owner.link,request,result);
         } catch(Exception failure) { disconnect(); }
         return true;
+    }
+    JSONObject scope() throws org.json.JSONException {
+        if (owner.local!=this || !owner.live(owner.link)) throw new SecurityException();
+        return new JSONObject().put("state","active")
+            .put("packages",new org.json.JSONArray(new TreeSet<>(owner.allowed)))
+            .put("buttons",new org.json.JSONArray(new TreeSet<>(buttons)))
+            .put("fields",new org.json.JSONArray(new TreeSet<>(fields)))
+            .put("remainingSeconds",Math.max(0,(owner.until-SystemClock.elapsedRealtime())/1000));
     }
     boolean permits(AccessibilityNodeInfo n,String op) {
         if(!owner.live(owner.link) || owner.local!=this) return false;

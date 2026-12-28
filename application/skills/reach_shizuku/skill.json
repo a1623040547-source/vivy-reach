@@ -3,7 +3,7 @@
   "hostApi": 1,
   "runtime": "runtime",
   "id": "reach_shizuku",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "name": "Reach · Shizuku",
   "description": "Optional setup and connection status guide for Reach Enhanced. No command execution.",
   "descriptionZh": "可选增强指南，协助查看本机 Shizuku 状态与手动启用步骤。",
@@ -11,6 +11,6 @@
   "resources": {
     "setup": "setup.json"
   },
-  "agentGuide": "For explicit setup requests read setup via skill_call(namespace=reach_shizuku, action=resource, args={name:setup}). Guide works alone. For connection status first query core_info(member=reach, refresh=true) in this task. Require exact id reach, available=true, version 0.2.0, operations including lookup and actionSpecs.lookup.effect=read. If missing, changed, blocked or untrusted, offer manual guidance only. Never substitute another Skill. Only with a known authorized local session use reach.lookup id status_01. Missing data.shizuku or unavailable means status unknown. Do not grant permissions, handle pairing codes, change settings, run commands or request access to check status.",
-  "agentGuideZh": "指南可独立阅读。用户要求查询连接时先调用 core_info(member=reach, refresh=true)，确认当前任务中 id=reach、available=true、version=0.2.0、operations 含 lookup 且 actionSpecs.lookup.effect=read。仅在可信且已有本机授权时查询 reach.lookup，id 为 status_01。缺少 data.shizuku 时状态未知。缺失、变更、受限时只提供 setup 指引，不能用同名工具替代。禁止处理配对码、授予权限、修改设置、执行命令或为查询而索权。"
+  "agentGuide": "For explicit setup requests read setup via skill_call(namespace=reach_shizuku, action=resource, args={name:setup}). Guide works alone. For connection status first query core_info(member=reach, refresh=true) in this task. Require exact id reach, available=true, version 0.3.0, operations including session and actionSpecs.session.effect=read. If missing, changed, blocked or untrusted, offer manual guidance only. Never substitute another Skill. Use reach.session with empty args. Only active local grants provide device details. Missing data.shizuku or unavailable means status unknown. Do not grant permissions, handle pairing codes, change settings, run commands or request access to check status.",
+  "agentGuideZh": "指南可独立阅读。用户要求查询连接时先调用 core_info(member=reach, refresh=true)，确认当前任务中 id=reach、available=true、version=0.3.0、operations 含 session 且 actionSpecs.session.effect=read。用空参数查询 reach.session。仅本机 active 授权返回设备详情。缺少 data.shizuku 时状态未知。缺失、变更、受限时只提供 setup 指引，不能用同名工具替代。禁止处理配对码、授予权限、修改设置、执行命令或为查询而索权。"
 }

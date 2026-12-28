@@ -20,7 +20,7 @@ import org.json.JSONObject
 
 internal class ReachModule : SkillModule, SkillPages {
     override val id = "reach"
-    override val actions = setOf("lookup","observe","act")
+    override val actions = setOf("lookup","observe","act","session")
     override val routes = setOf("device")
     private class Pairing(val ip:String, val pin:String, val code:String, val inbox:Messenger?=null)
     private var generation=0
@@ -30,7 +30,17 @@ internal class ReachModule : SkillModule, SkillPages {
         val attempt=if(paired?.inbox!=null) generation else ++generation
         val callback=Messenger(Handler(Looper.getMainLooper()) { msg ->
             if(attempt==generation && !host.isDestroyed) {
-                if(msg.what==1 && msg.replyTo!=null) paired=Pairing("Android","","",msg.replyTo)
+                if(msg.what==1 && msg.replyTo!=null) {
+                    val next=Pairing("Android","","",msg.replyTo)
+                    paired=next
+                    runCatching {
+                        msg.replyTo.binder.linkToDeath({
+                            Handler(Looper.getMainLooper()).post {
+                                if(paired===next) forget()
+                            }
+                        },0)
+                    }.onFailure { forget() }
+                }
                 if(msg.what==2) { paired=null; pending?.cancel(false) }
             }
             true
@@ -137,8 +147,8 @@ internal class ReachModule : SkillModule, SkillPages {
         } else {
             Text(t("Paired in memory","本次已配对")+" · "+current.ip)
             if(current.inbox!=null) {
-                SkillNote(t("Return to chat and name the app package. Reach stops on screen off. Use the stop button over the app to revoke.",
-                    "返回聊天并说明应用包名。熄屏自动停止，也可点悬浮停止键撤权。"))
+                SkillNote(t("Return to chat and describe the task. Reach can check which apps you approved. Reach stops on screen off. Use the stop button over the app to revoke.",
+                    "返回聊天描述任务，助手可查询本次已授权的应用。熄屏自动停止，也可点悬浮停止键撤权。"))
                 Button(onClick={runCatching{local(host)}.onFailure{forget()}}) { Text(t("Manage session","管理或续时")) }
             } else SkillNote(t("Ask in chat to inspect an approved package. Screen lock ends the session. Stop on the phone to revoke access immediately.",
                 "在聊天里提供已授权的包名，例如「查看 dev.sample.amber 的可见控件」。锁屏即结束。立即撤权请在测试机点停止。"))
@@ -153,8 +163,13 @@ internal class ReachModule : SkillModule, SkillPages {
         kotlin.concurrent.thread { runCatching { active?.close() } }
     }
     override fun execute(guide:SkillGuide,request:JSONObject) {
-        val peer=paired ?: return guide.fail("unavailable")
         val action=request.optString("action")
+        val peer=paired
+        if(action=="session" && peer?.inbox==null) {
+            val state=if(peer==null) "inactive" else "remote"
+            return guide.finish(JSONObject().put("ok",true).put("data",JSONObject().put("state",state)))
+        }
+        if(peer==null) return guide.fail("unavailable")
         val op=if(action=="act") request.optString("gesture") else if(action=="lookup") "status" else action
         if(action !in actions || action=="act" && op !in setOf("launch","click","forward","backward","input"))
             return guide.fail("invalid")
@@ -173,7 +188,7 @@ internal class ReachModule : SkillModule, SkillPages {
                         }
                         else {
                             val state=data.optString("state")
-                            val ok=action=="lookup" || state=="observed" || state=="requested"
+                            val ok=action=="session" && state=="active" || action=="lookup" || state=="observed" || state=="requested"
                             guide.finish(JSONObject().put("ok",ok).put("status",state).put("data",data)
                                 .put("code",if(ok) null else when(state) {
                                     "rejected" -> "declined"
@@ -189,7 +204,7 @@ internal class ReachModule : SkillModule, SkillPages {
                 }
             }
         }
-        if(action=="lookup" || (peer.inbox!=null && guide.host.skills.fullAccess)) run()
+        if(action=="session" || action=="lookup" || (peer.inbox!=null && guide.host.skills.fullAccess)) run()
         else guide.confirm("Reach · "+op,request.optString("pkg")+" · "+peer.ip,
             guide.t("Request phone approval","请求手机确认")) { run() }
     }

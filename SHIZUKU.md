@@ -14,5 +14,5 @@
 - Android 无障碍授权支持可见控件操作，受可见性、敏感节点、窗口保护及锁屏限制。对指定应用的本机任务许可不授予 ADB 权限。Reach 排除 Shizuku 管理器和系统权限页，不能用自动点击为自身授权。
 - [Shizuku API](https://github.com/RikkaApps/Shizuku-API) 允许获授权的应用通过服务使用更广泛的 Shell 能力。一次授权的系统权限范围大于本次屏幕检查，必须同时信任执行端代码和管理器。增强版关闭 Sui 自动初始化，拒绝 UID 不为 2000 的服务，要求服务 API 至少为 13。通过受 INTERACT_ACROSS_USERS_FULL 保护的 Provider 接收 Binder。服务存在与授权有效分别检测。
 - 手动检查只绑定临时、非守护 UserService。只执行固定的 `/system/bin/wm size`，没有输入参数入口，限 3 秒，外层最多等 8 秒。结果只在手机展示。离开页面、断线或完成时解绑。未使用隐藏 API 绕过库、任意命令、调试密钥读取、静默授权、网络配置修改或自动解锁。
-- 本机任务开启期间，现有 `reach.lookup` 的 data.shizuku 附带状态。可取 missing、offline、update、unsupported、permission、denied、ready。普通版没有此字段。使用已有请求 ID 查询，unknown 只代表该 ID 无记录。Agent 不能触发权限弹窗或执行尺寸命令。未就绪时引导用户返回增强页，不把就绪等同于任务成功。
-- 普通版、增强版共享控件执行实现。同一机器构建调试包分别为 99,261 和 194,599 字节，差额 95,338 字节，约 93 KiB。体积未包含外部管理器。用 `python3 tools/check_apks.py` 复核。此版仅在无 Shizuku 的隔离设备检查缺失状态。没有安装或启动外部服务，未实测真实授权、Binder 恢复、远端 UserService 执行。普通 adb 读取样例尺寸 720×1440 只用于对照。
+- 本机任务开启期间，`reach.session` 或 `reach.lookup` 的 data.shizuku 附带状态。可取 missing、offline、update、unsupported、permission、denied、ready。普通版没有此字段。使用已有请求 ID 查询，unknown 只代表该 ID 无记录。Agent 不能触发权限弹窗或执行尺寸命令。未就绪时引导用户返回增强页，不把就绪等同于任务成功。
+- 普通版、增强版共享控件执行实现。同一机器构建调试包分别为 55,489 和 155,835 字节，差额 100,346 字节，约 98 KiB。体积未包含外部管理器。用 `python3 tools/check_apks.py` 复核。此版仅在无 Shizuku 的隔离设备检查缺失状态。没有安装或启动外部服务，未实测真实授权、Binder 恢复、远端 UserService 执行。普通 adb 读取样例尺寸 720×1440 只用于对照。

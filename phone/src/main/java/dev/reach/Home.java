@@ -71,6 +71,8 @@ public final class Home extends Activity {
                     b.startLocal(Set.copyOf(selected),names(buttons),names(fields),
                         new int[]{1,4,8}[duration.getSelectedItemPosition()],callback,uid);
                     finish();
+                } catch(IllegalArgumentException ex) {
+                    toast("请只填非敏感控件名，每项最多 64 字，每栏最多 32 项。");
                 } catch(Exception ex) { toast("未能建立本机会话，请从 Vivy 重新进入。"); }
             });
         } else
@@ -109,8 +111,13 @@ public final class Home extends Activity {
         Set<String> names=new HashSet<>();
         for(String name:input.getText().toString().split("[,，]")) {
             String key=name.trim().toLowerCase(Locale.ROOT);
-            if(!key.isEmpty()) names.add(key);
+            if(!key.isEmpty()) {
+                if(key.length()>64 || Bridge.RISK.matcher(key).find())
+                    throw new IllegalArgumentException();
+                names.add(key);
+            }
         }
+        if(names.size()>32) throw new IllegalArgumentException();
         return Set.copyOf(names);
     }
     void choose() {

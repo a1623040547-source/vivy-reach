@@ -3,11 +3,11 @@
   "entries": [
     {
       "title": "需求与安装",
-      "text": "指南无需安装执行端。聊天状态查询依赖当前任务可用的 Reach 0.2.0 和只读 lookup。先通过 Creator 核对来源和摘要，安装 reach.patch.txt 并完成系统更新，确认当前工程绑定后另开任务。若无本机授权或增强版执行端，请直接打开增强页核对。安装指南不授予任何权限。"
+      "text": "指南无需安装执行端。聊天状态查询依赖当前任务可用的 Reach 0.3.0 和只读 session。先通过 Creator 核对来源和摘要，安装 reach.patch.txt 并完成系统更新，确认当前工程绑定后另开任务。若无本机授权或增强版执行端，请直接打开增强页核对。安装指南不授予任何权限。"
     },
     {
       "title": "状态",
-      "text": "普通操作无需 Shizuku。没有字段或会话不可用时请用户查看增强版 Reach 的 Shizuku 页。missing 表示未安装，offline 表示未连接，update 需核对服务版本，unsupported 为不支持的身份，permission 待用户授权，denied 已拒绝，ready 表示已连接并有权限。unknown 仅表示没有该操作记录。"
+      "text": "普通操作无需 Shizuku。没有字段或会话不可用时请用户查看增强版 Reach 的 Shizuku 页。missing 表示未安装，offline 表示未连接，update 需核对服务版本，unsupported 为不支持的身份，permission 待用户授权，denied 已拒绝，ready 表示已连接并有权限。inactive 表示没有任务授权，remote 表示当前为另一设备模式。"
     },
     {
       "title": "引导",

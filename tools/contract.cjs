@@ -6,7 +6,7 @@ const load=name=>fs.readFileSync(path.join(process.argv[2], 'application',name,'
 const sandbox={manifest,session:{}}
 vm.runInNewContext(load('evolution')+'\n'+load('intelligence')+
   '\nsession.state=skillState({skills:[manifest]});',sandbox)
-assert.deepEqual([...sandbox.session.state.skills[0].actions],['lookup','observe','act'])
+assert.deepEqual([...sandbox.session.state.skills[0].actions],['lookup','observe','act','session'])
 const receipt={ok:true,status:'requested',verified:true,id:'sample_01',data:{state:'requested'}}
 const call=(r,action='act')=>sandbox.skillObservation('reach',action,r)
 assert.equal(call(receipt).status,'requested')
@@ -15,6 +15,12 @@ assert.equal(call({...receipt,id:''}).code,'uncertain')
 assert.equal(call({ok:false,code:'declined'}).code,'declined')
 assert.equal(call({ok:true,data:{nodes:[{label:'Amber'}]}},'observe').data.nodes[0].label,'Amber')
 assert.equal(call({ok:true,data:{state:'unknown'}},'lookup').data.state,'unknown')
+assert.equal(manifest.actionSpecs.session.effect,'read')
+assert.equal(manifest.actionSpecs.session.fields.length,0)
+for(const state of ['inactive','remote','active']) {
+  const data=state==='active'?{state,packages:['dev.sample.amber'],remainingSeconds:60}:{state}
+  assert.equal(call({ok:true,data},'session').data.state,state)
+}
 console.log('Reach discovery, receipt, uncertainty, decline, observe and lookup passed')
 // Exercise the host composition graph separately from its APK import checks.
 const child='application/skills/reach_shizuku/'
@@ -31,7 +37,7 @@ for (const key of ['members','hostTools','nativeEntry','sources','modules','rule
 assert.equal(portable.runtime,'runtime')
 assert.ok(portable.agentGuide.includes('core_info(member=reach, refresh=true)'))
 assert.ok(portable.agentGuide.includes('version '+manifest.version))
-assert.equal(manifest.actionSpecs.lookup.effect,'read')
+assert.ok(portable.agentGuide.includes('actionSpecs.session.effect=read'))
 const base={'application/skills/reach/skill.json':JSON.stringify(manifest)}
 assert.equal(sandbox.skillCatalog(base).length,1)
 const both={...base,...guide}

@@ -23,12 +23,12 @@ def decide(req):
             if 'reach_shizuku' not in reply or 'setup' not in reply: return 'Guide unavailable',False
             return ('skill_call',dict(namespace='reach_shizuku',action='resource',args={'name':'setup'})),False
         if len(trace)==2:
-            if 'status_01' not in reply and 'lookup' not in reply:return 'Resource unavailable',False
+            if 'session' not in reply:return 'Resource unavailable',False
             return ('core_info',dict(member='reach',refresh=True)),False
         try:
             row=json.loads(reply)['members'][0]
-            ready=(row['id']=='reach' and row['available'] is True and row['version']=='0.2.0'
-                   and 'lookup' in row['operations'] and row['actionSpecs']['lookup']['effect']=='read')
+            ready=(row['id']=='reach' and row['available'] is True and row['version']=='0.3.0'
+                   and 'session' in row['operations'] and row['actionSpecs']['session']['effect']=='read')
         except (ValueError,KeyError,IndexError,TypeError): ready=False
         return ('Reach contract present' if ready else 'Manual guide only'),False
     if trace:
@@ -43,7 +43,7 @@ def decide(req):
     step=len(trace)
     if 'Status' in str(section[0]['content']):
         if step: return 'ReachQA checked status.',False
-        return ('skill_call',dict(namespace='reach',action='lookup',args={'id':'status_01'})),False
+        return ('skill_call',dict(namespace='reach',action='session',args={})),False
     if step==0:return call('act',gesture='launch')
     if step in (1,3,5,7):
         time.sleep(1)
