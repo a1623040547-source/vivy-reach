@@ -217,7 +217,7 @@ index 000000000000..ecc67413d9a6
 +}
 diff --git a/application/skills/reach/skill.json b/application/skills/reach/skill.json
 new file mode 100644
-index 000000000000..faaf5b2d8c08
+index 000000000000..e284212b5443
 --- /dev/null
 +++ b/application/skills/reach/skill.json
 @@ -0,0 +1,90 @@
@@ -228,7 +228,7 @@ index 000000000000..faaf5b2d8c08
 +  "nativeEntry": "ReachModule",
 +  "id": "reach",
 +  "name": "Reach",
-+  "version": "0.3.0",
++  "version": "1.0.0",
 +  "description": "Operate approved apps on this Android device or a paired test phone.",
 +  "descriptionZh": "在本机授权范围内查看控件、点击、滚动、输入及切换应用，也支持另一台测试机。",
 +  "ui": {

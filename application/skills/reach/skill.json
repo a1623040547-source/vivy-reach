@@ -5,7 +5,7 @@
   "nativeEntry": "ReachModule",
   "id": "reach",
   "name": "Reach",
-  "version": "0.3.0",
+  "version": "1.0.0",
   "description": "Operate approved apps on this Android device or a paired test phone.",
   "descriptionZh": "在本机授权范围内查看控件、点击、滚动、输入及切换应用，也支持另一台测试机。",
   "ui": {

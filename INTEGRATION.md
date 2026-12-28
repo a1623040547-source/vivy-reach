@@ -43,6 +43,6 @@ Send one action at a time. IDs use 8–48 letters, digits, underscores or hyphen
 
 ## Optional guide
 
-The [Shizuku guide](dist/reach_shizuku.patch.txt) is a removable data package. Install it through the same review path without rebuilding. Updates preserve disabled state. Removal does not cascade. Reading the guide needs no executor. Querying status requires trusted Reach 0.3.0, a local grant and a matching active catalog entry. Check id, available, version, operations and actionSpecs. Verify source trust separately at import.
+The [Shizuku guide](dist/reach_shizuku.patch.txt) is a removable data package. Install it through the same review path without rebuilding. Updates preserve disabled state. Removal does not cascade. Reading the guide needs no executor. Querying status requires trusted Reach 1.0.0, a local grant and a matching active catalog entry. Check id, available, version, operations and actionSpecs. Verify source trust separately at import.
 
 On host 629.1, data packages cannot define members, hostTools or nativeEntry. Use dependencies for required versions. This optional guide discovers Reach at runtime. Only the [enhanced executor](SHIZUKU.md) links the SDK.

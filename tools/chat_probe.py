@@ -27,7 +27,7 @@ def decide(req):
             return ('core_info',dict(member='reach',refresh=True)),False
         try:
             row=json.loads(reply)['members'][0]
-            ready=(row['id']=='reach' and row['available'] is True and row['version']=='0.3.0'
+            ready=(row['id']=='reach' and row['available'] is True and row['version']=='1.0.0'
                    and 'session' in row['operations'] and row['actionSpecs']['session']['effect']=='read')
         except (ValueError,KeyError,IndexError,TypeError): ready=False
         return ('Reach contract present' if ready else 'Manual guide only'),False
