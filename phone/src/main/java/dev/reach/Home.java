@@ -45,7 +45,8 @@ public final class Home extends Activity {
         body.setPadding(48,110,48,140);
         page.addView(body);
         setContentView(page);
-        boolean here="app.vivy.android.dev".equals(getCallingPackage());
+        boolean here="app.vivy.android.dev".equals(getCallingPackage())
+            && getIntent().hasExtra("reach.return");
         label(here ? "Reach  /  本机任务" : "Reach  /  执行手机",26);
         label(getString(R.string.disclosure),15);
         Intent extra=new Intent().setClassName(this,"dev.reach.Enhancement");
@@ -67,9 +68,14 @@ public final class Home extends Activity {
                 if(b==null || selected.isEmpty()) { toast("请先开启服务并选择应用"); return; }
                 try {
                     Messenger callback=getIntent().getParcelableExtra("reach.return",Messenger.class);
+                    if(callback==null || !callback.getBinder().isBinderAlive()) {
+                        toast("会话已结束，请从 Vivy 重新进入。");
+                        return;
+                    }
                     int uid=getPackageManager().getPackageUid(getCallingPackage(),0);
                     b.startLocal(Set.copyOf(selected),names(buttons),names(fields),
                         new int[]{1,4,8}[duration.getSelectedItemPosition()],callback,uid);
+                    setResult(RESULT_OK);
                     finish();
                 } catch(IllegalArgumentException ex) {
                     toast("请只填非敏感控件名，每项最多 64 字，每栏最多 32 项。");
@@ -80,7 +86,8 @@ public final class Home extends Activity {
             if (Bridge.instance != null && !selected.isEmpty()) Bridge.instance.begin(Set.copyOf(selected));
             else Toast.makeText(this,"请先开启服务并选择应用",Toast.LENGTH_LONG).show();
         });
-        if(Bridge.instance!=null && Bridge.instance.local!=null) {
+        if(here) button("取消并返回 Vivy", this::finish);
+        if((!here || !"app.vivy.action.OPEN_V1".equals(getIntent().getAction())) && Bridge.instance!=null && Bridge.instance.local!=null) {
             button("续时 1 小时 · 保留原范围", () -> {
                 Bridge b=Bridge.instance;
                 if(b!=null && b.local!=null && b.live(b.link)) {

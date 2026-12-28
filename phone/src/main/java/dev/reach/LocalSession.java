@@ -43,10 +43,18 @@ final class LocalSession {
         grant.replyTo=new Messenger(new Handler(Looper.getMainLooper(),this::dispatch));
         peer.send(grant);
     }
+    boolean activeFor(int caller) {
+        return caller == uid && active();
+    }
+    boolean active() {
+        return owner.local == this && peer.getBinder().isBinderAlive()
+            && !owner.allowed.isEmpty() && owner.live(owner.link);
+    }
     private boolean dispatch(Message msg) {
         if(msg.sendingUid!=uid || owner.local!=this) return true;
         if(msg.what==2) { owner.stop(); return true; }
         if(msg.what!=1 || msg.replyTo==null) return true;
+        if(!activeFor(msg.sendingUid)) { owner.stop(); return true; }
         Messenger dest=msg.replyTo;
         try {
             String payload=msg.getData().getString("request","");
@@ -69,7 +77,7 @@ final class LocalSession {
         return true;
     }
     JSONObject scope() throws org.json.JSONException {
-        if (owner.local!=this || !owner.live(owner.link)) throw new SecurityException();
+        if (!activeFor(uid)) throw new SecurityException();
         return new JSONObject().put("state","active")
             .put("packages",new org.json.JSONArray(new TreeSet<>(owner.allowed)))
             .put("buttons",new org.json.JSONArray(new TreeSet<>(buttons)))
@@ -77,7 +85,7 @@ final class LocalSession {
             .put("remainingSeconds",Math.max(0,(owner.until-SystemClock.elapsedRealtime())/1000));
     }
     boolean permits(AccessibilityNodeInfo n,String op) {
-        if(!owner.live(owner.link) || owner.local!=this) return false;
+        if(!active()) return false;
         if(op.equals("forward") || op.equals("backward")) return n.isScrollable();
         boolean input=op.equals("input");
         if(input ? !n.isEditable() : !op.equals("click") || !n.isClickable() || n.isEditable()) return false;

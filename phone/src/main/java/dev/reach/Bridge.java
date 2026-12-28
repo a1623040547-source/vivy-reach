@@ -60,6 +60,16 @@ public final class Bridge extends AccessibilityService {
     boolean live(Link source) {
         return source!=null && link==source && unlocked() && SystemClock.elapsedRealtime()<until;
     }
+    // live() is the common timer/lock check. LocalSession.active() also checks the
+    // original peer; a remote link instead uses its existing per-action confirmation.
+    boolean authorized(Link source) {
+        return source==link && (local==null ? live(source) : local.active());
+    }
+    boolean current(Link source, String pkg, CompletableFuture<JSONObject> answer) {
+        if(answer==pending && !answer.isDone() && allowed.contains(pkg) && authorized(source)) return true;
+        answer.complete(reply("revoked"));
+        return false;
+    }
     void stop() {
         if(local!=null) { local.close(); local=null; }
         if(link!=null) link.close();
@@ -108,7 +118,7 @@ public final class Bridge extends AccessibilityService {
     }
     void receive(Link source, JSONObject q, CompletableFuture<JSONObject> answer) {
         String op=q.optString("op"), id=q.optString("id"), pkg=q.optString("pkg"), value=q.optString("value");
-        if(!live(source) || pending!=null) { answer.complete(reply("unavailable")); return; }
+        if(!authorized(source) || pending!=null) { answer.complete(reply("unavailable")); return; }
         if(op.equals("status")) { answer.complete(reply(history.getOrDefault(id,"unknown"))); return; }
         if(!id.matches("[a-zA-Z0-9_-]{8,48}") || !allowed.contains(pkg) || history.size()>=(local==null ? 120 : 10000) ||
             !Set.of("launch","observe","click","forward","backward","input").contains(op) ||
@@ -127,8 +137,7 @@ public final class Bridge extends AccessibilityService {
                 // Let Android finish the previous transition and respect its screenshot rate limit.
                 long wait=Math.max(0,lastCapture+650-SystemClock.elapsedRealtime());
                 main.postDelayed(() -> {
-                    if(answer==pending && live(source)) perform(source,q,answer);
-                    else answer.complete(reply("revoked"));
+                    perform(source,q,answer);
                 },wait);
                 main.postDelayed(() -> answer.complete(reply("expired")),9000);
                 return;
@@ -216,30 +225,38 @@ public final class Bridge extends AccessibilityService {
     void perform(Link source,JSONObject q,CompletableFuture<JSONObject> answer) {
         String pkg=q.optString("pkg"),op=q.optString("op");
         try {
-            if(!live(source)) throw new SecurityException();
+            if(!current(source,pkg,answer)) return;
             if(op.equals("launch")) {
                 revision="";
                 signature="";
-                startActivity(Objects.requireNonNull(getPackageManager().getLaunchIntentForPackage(pkg)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+                Intent launch=Objects.requireNonNull(getPackageManager().getLaunchIntentForPackage(pkg))
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                if(!current(source,pkg,answer)) return;
+                startActivity(launch);
                 answer.complete(reply("requested"));
                 return;
             }
             AccessibilityNodeInfo root=getRootInActiveWindow();
             if(root==null || !pkg.contentEquals(root.getPackageName())) throw new SecurityException();
             int window=root.getWindowId();
+            if(!current(source,pkg,answer)) return;
             lastCapture=SystemClock.elapsedRealtime();
             takeScreenshotOfWindow(window,getMainExecutor(),new TakeScreenshotCallback() {
                 public void onFailure(int code) { answer.complete(reply("window_unavailable")); }
                 public void onSuccess(ScreenshotResult result) {
                     result.getHardwareBuffer().close();
-                    if(answer!=pending || !live(source)) { answer.complete(reply("revoked")); return; }
+                    if(!current(source,pkg,answer)) return;
                     try {
                         Frame f=frame(pkg);
                         if(f.window!=window) throw new SecurityException();
                         if(op.equals("observe")) {
-                            revision=UUID.randomUUID().toString();
-                            signature=pkg+":"+window+":"+f.rows;
-                            answer.complete(reply("observed").put("revision",revision).put("nodes",f.rows));
+                            String next=UUID.randomUUID().toString();
+                            String snapshot=pkg+":"+window+":"+f.rows;
+                            JSONObject observed=reply("observed").put("revision",next).put("nodes",f.rows);
+                            if(!current(source,pkg,answer)) return;
+                            revision=next;
+                            signature=snapshot;
+                            answer.complete(observed);
                             return;
                         }
                         check(q,f);
@@ -260,6 +277,7 @@ public final class Bridge extends AccessibilityService {
                             case "backward": action=AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD; break;
                             default: throw new SecurityException();
                         }
+                        if(!current(source,pkg,answer)) return;
                         answer.complete(reply(n.performAction(action,args)?"requested":"unsupported"));
                     } catch(Exception ex) { answer.complete(reply("blocked_or_stale")); }
                 }
