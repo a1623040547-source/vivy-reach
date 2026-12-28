@@ -2,10 +2,12 @@ plugins { id 'com.android.application' version '8.13.2' }
 android {
     namespace 'dev.sample'
     compileSdk 36
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
     defaultConfig { minSdk 34; targetSdk 36 }
     flavorDimensions 'screen'
     productFlavors {
         amber { dimension 'screen'; applicationId 'dev.sample.amber' }
+        slate { dimension 'screen'; applicationId 'dev.sample.slate' }
         jade { dimension 'screen'; applicationId 'dev.sample.jade' }
     }
 }

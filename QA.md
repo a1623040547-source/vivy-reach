@@ -1,47 +1,49 @@
-# Reach 0.1.0 验证记录
+# Reach 0.2.0 · 同机验收
 
-**目标**　用户从 Vivy Skills 配对无敏感数据的 Android，回聊天要求查看样例、输入颜色、点击、滚动并切到另一应用。用户在执行手机逐项授权。操作完成需有应用可见结果。
+目标是在用户授权的同一台 Android 上，从 Vivy 普通聊天驱动外部应用，回读结果，确认范围、续时、停止、熄屏和中断行为。隔离设备为独立 ReachQA AVD，Android 15 API 35、ARM64、720×1440，未登录个人账号。使用两个离线示例。未对其他 AVD 或用户手机授权。
 
-**反例**　未授权包、范围外前台、拒绝、重复 ID、过期控件、锁屏、受保护窗口或断线后结果未知时，不能自动执行或重试。排除 Root、调试权限作为生产能力、授权绕过、金融身份场景和游戏自动化。
+## 可重现的安装
 
-## 可复查的构建与契约
+1. 依 README 安装 phone 和两个 sample 调试包。使用基线 Vivy dev 72722d2、Gradle 8.13、SDK 36。私有仓通过系统文件选择器打开原始 Git 补丁。用 `python3 tools/package.py --check` 核对分发内容，`node tools/contract.cjs ../vivy` 检查 Worker 对成功、未知、拒绝、状态和观察回执的解释。
+2. 单独编译无 Reach 的基线 563。在可信 Vivy 克隆运行 `python3 bench/skill_discovery.py JSON_JAR BASE_APK /absolute/path/dist/reach.patch.txt`。实测确认 535.1、8 项规范资源。补丁 SHA-256 为 `58fe2e5c1615dde0d29faef066aa4b279c1cec51a54e8908b1320f878228115e`，Creator 接受 3 个文件，hostChanges=false，拒绝重复 ID、错误的 hostApi 和损坏的 HTTP 资源。
+3. 从[无 Reach 的 Skills](evidence/before.png)进入 Creator 选文件，在[审核页](evidence/import2.png)核对版本、摘要、两份技能源码与工程引用，信任后在手机上构建。没有使用脚本改写安装源和系统权限。
 
-使用独立的 Vivy dev 72722d2 克隆，Skill 规范 535.1。未修改主工作树。JDK 来自 Android Studio，Gradle 8.13 离线、单 worker。测试机为专用 Android 15 API 35 ARM64 AVD ReachQA。禁止对个人设备或其他团队 AVD 运行仪器测试。
+## 普通聊天测试方法
 
-- `python3 tools/package.py --check` 校验发布包。补丁 SHA-256 为 `cab512773eb540808bda7fab91100fc2bc308d4679be06969132e51b49bb3140`。
-- `node tools/contract.cjs ../vivy` 使用真实宿主 JS 校验发现、观察、回执、拒绝、状态与不确定分支。它是契约测试，不操作手机。
-- 宿主 bench/SkillReleaseCheck.java 用候选的 seed 去除 reach 和测试工程引用作为基线，Creator 接受补丁，hostChanges=false，含引用共 3 个文件。导入结果和构建输入 274 项相符，拒绝重复 ID 与 hostApi 2。构建中的 verifyAgent 验证了 22 个 Worker 模块、31 个桥接调用、177 个场景。
-- 若具备同一宿主基线的干净 APK 和候选 APK，可在可信 Vivy 克隆执行 `python3 bench/skill_discovery.py JSON_JAR BASE_APK /absolute/path/dist/reach.patch.txt CANDIDATE_APK` 做完整对照。
-
-## 专用模拟器操作
-
-按 README 安装执行端和两个样例，执行下列命令，在 Android 系统设置中由测试人员确认启用 Reach。测试 APK 只放在隔离 AVD，不能随产品分发。测试进程调用本应用的开放按钮，预选两个样例，通过设备私网地址建立真实 TLS，针对本应用内的确认面板调用按钮，完全不操作系统授权界面。测试后停止并撤销授权。
+测试端点只可用于空白模拟器，不能用于真实会话。它使用宿主 bench/device/steer_provider.py 作为本地 Chat Completions 传输。模型回复由脚本给出，节点编号和修订来自实际工具结果，缺少目标文字或控件则停止。生产源码不包含测试端、答案、设备编号或密钥。
 
 ```sh
-adb -s "$SERIAL" install -r -t phone/build/outputs/apk/androidTest/debug/phone-debug-androidTest.apk
-adb -s "$SERIAL" shell am force-stop dev.sample.amber
-adb -s "$SERIAL" shell am force-stop dev.sample.jade
-adb -s "$SERIAL" shell am instrument -w dev.reach.test/dev.reach.Probe
+umask 077
+mkdir -p .lab
+openssl req -newkey rsa:2048 -x509 -nodes -days 2 -subj /CN=127.0.0.1 -addext subjectAltName=IP:127.0.0.1 -keyout .lab/qa.key -out .lab/qa.crt
+openssl x509 -in .lab/qa.crt -outform DER | shasum -a 256
+adb -s "$SERIAL" reverse tcp:39738 tcp:39738
+python3 -B tools/chat_probe.py ../vivy .lab/qa.crt .lab/qa.key
 ```
 
-仪器启动会重启被测进程，系统可能标记已启用的服务为异常。在仪器启动后的 90 秒内，经系统设置关闭并重新开启 Reach，确认 Android 授权弹窗。样例要从初始位置启动，上次滚动后的旧任务可能没有可见输入框。
+在 Vivy 的 Connection 选 Custom，地址为 `https://127.0.0.1:39738/v1/chat/completions`，模型 Iris，口令用无价值测试字符串，Advanced 填上一步公钥证书摘要。选择 Show color 和 Color 作为授权控件，选中两个样例。新对话输入 `ReachQA Open dev.sample.amber tap Show color enter Amber in Color and tap Show color then verify`。仅在此无敏感数据样例使用。撤销授权后关闭测试端、删除测试连接并移除 adb reverse。
 
-查看 report 中的拒绝、重复、查询、重新观察输入后的 Color Amber、切换及撤权结果。只有最终 revoked 且无 failure 才算该段通过。它不覆盖 Vivy 聊天或两台物理设备之间的实际网络。
+### 首轮同机实测 · 桌面集成的 Build 562
 
-## 已执行
+- 从真实 Skills 页面打开执行端。发现多选框只显示勾选但未写回范围，修复后重测确认列表显示两个包。经 Android 设置启用服务，允许一小时，返回[已授权页](evidence/paired.png)。未写系统授权数据库，未预置授权。首次同机测试时样例上沿有遮挡，后续样例修正了系统栏留白。
+- [普通聊天](evidence/chat1.png)真实经历 8 次 skill_call。启动 → 观察 → 点击 → 观察 → 输入 → 观察 → 点击 → 观察。4 个动作均收到对应 ID，最后一份观察包含 Color Amber。过程中无逐步确认。本轮使用本地协议测试端，验证了聊天、Agent 工具、Binder、无障碍和结果回传，不能证明真实模型自主规划。
+- 模拟按电源键进入 Asleep，唤醒后[配对已失效](evidence/slept.png)。重新发送同类任务，首个请求返回 unavailable，[聊天提示受阻](evidence/block1.png)，目标应用没有再次启动。测试机未设置 PIN，此项不覆盖安全锁屏认证。
+- 初版远程传输的仪器测试和限制另见 [0.1 记录](QA-0.1.md)。它不替代同机验收。
 
-- 隔离宿主 Release 构建通过，安装到 ReachQA。解包检查 assets/source.json 与 274 项构建输入一致，scope 为 reach 0.1.0。实际打开 Vivy 侧栏 → Skills → Reach，检查[配对页](evidence/reach-api35.png)。对已停止的执行端使用无效测试数据，看到核对网络、指纹、口令的失败提示。
-- 执行端调试 APK SHA-256 为 `3286a833776256c5da6961dfd8f0316f1acd0bf6ac6e382c238969e049a6d651`。测试期间人工步骤由测试端经系统 UI 操作，包括授权、重启后重新启用服务。初测发现系统 TLS 栈需签名预计算的摘要，已按 [KeyGenParameterSpec.Builder](https://developer.android.com/reference/android/security/keystore/KeyGenParameterSpec.Builder#setDigests(java.lang.String...)) 修正密钥用途。快速截图被系统拒绝时停止，测试按钮间隔 800 毫秒。
-- 使用独立 Android 仪器客户端通过设备私网地址和固定证书访问真实服务。下列为最后一次干净样例运行的脱敏状态，已断言点击后显示 Color Amber，切换 Jade 后能观察且不能读 Amber。滚动仅验证节点接受请求。停止时立即清除授权，TCP 连接关闭有短暂延迟，未收到撤权后的有效回执。测完从系统设置关闭服务，确认 Enabled services 为空并关闭专用模拟器。
+### 从文件安装后的 Build 564
 
-```text
-observe=denied launch=rejected launch=requested launch=duplicate status=requested
-observe=observed input=requested input=blocked_or_stale observe=observed
-click=requested observe=observed forward=requested launch=requested
-observe=observed observe=blocked_or_stale revoked socketClosedMs=107
-INSTRUMENTATION_CODE: -1
-```
+Build 563 未包含本技能。通过 Creator 核对文件后，在隔离系统设置中同意 Vivy 作为安装来源，在[系统安装界面](evidence/install.png)点更新。系统回读 Build 564，installerPackageName 为 app.vivy.android.dev。取回 APK 的 SHA-256 为 `0bdfe538e4fd69082a972d79aa7da9ff8e8bd0f8e20481e5de777e3ae086df57`。以基线 APK、补丁、已装 APK 运行宿主 bench/skill_discovery.py，输出 Installed source matched: 274。确认[安装后的技能目录](evidence/after.png)出现 Reach。
 
-## 尚未完成的真实使用验收
+从新安装的技能页面再次授权 1 小时，手动点[续时 1 小时](evidence/renew.png)。未等待两小时到期。输入上述普通聊天，实测 8 次工具调用、4 个不同的操作编号、4 个不同的界面版本，[目标应用](evidence/amber.png)与[聊天结果](evidence/chat564.png)都出现 Color Amber。除初始配置和人工续时，步骤之间没有任何点按确认。重复测试在首次启动后收到回执时由测试端主动断开一次 HTTPS 连接。宿主重连携带相同的启动 ID，仍以 8 次调用完成，未再次发出该启动操作。此项验证了模型传输中断，不代表执行端重启后能自动恢复。
 
-从 Creator 文件导入、安装更新、重开会话、在页面录入设备信息，完成 README 的自然语言任务。需逐步核对执行机的应用、动作和最终界面。拒绝一次并核实界面未变化。断网后按原 ID 查询，锁屏再解锁应要求重新开放。用带 FLAG_SECURE 的无数据窗口核对拒绝。长时间测试另记录电量、过热、网络切换、休眠及系统回收。产品会话最长 15 分钟，持续可用性必须另行验证。
+用 `--drop-once` 参数启动测试脚本时，端口改为 39740，在专用 AVD 执行 `adb -s "$SERIAL" reverse tcp:39738 tcp:39740`，新建空会话并只发送一次测试请求。每轮独立保存测试服务的标准输出，以 `python3 tools/check_chat.py TRACE` 或 `python3 tools/check_chat.py TRACE --drop-once` 检查回执编号和重试。不要收集真实会话。
+
+**实际模型对照未通过**。使用本机已有 Qwen3 小型 MLX 量化权重和 Vivy 的 bench/local-mlx.py，将普通聊天请求交给本地模型，限制工具为 core_info 与 skill_call。第一轮拒绝，第二轮给出不存在的技能名，两轮都没有生成有效工具调用。没有用合成服务的成功覆盖真实模型失败。没有接入付费账户或使用用户密钥。
+
+### 续时、停止和增强版
+
+同一次本机授权经人工续时后，模拟器 uptime 从 690.82 秒到约 1609 秒，空闲超过 15 分钟，再次新建聊天完成全部 8 次调用并核对 Color Amber。点悬浮停止后下一次请求返回 unavailable。没有测试连续数小时负载、8 小时到期、真机省电策略或安全 PIN 锁屏。
+
+随后在同一空白 AVD 将执行端升级到 enhanced，未安装 Shizuku。增强页显示“未安装 Shizuku · 普通 Reach 仍可用”。从 Build 564 重新只授权 dev.sample.slate，聊天测试端发送 ReachQA Status 得到 lookup 的 state=unknown、shizuku=missing。另开聊天发送 ReachQA Slate，成功启动设置 FLAG_SECURE 的应用，observe 返回 window_unavailable 且无 nodes。此轮覆盖最终增强版的启动、查询和拒绝路径，普通应用 8 步记录来自此前的普通版。收尾经系统设置关闭 Reach 无障碍，确认 Enabled services 为空，Vivy 安装来源恢复 deny，关闭测试端和专用模拟器。
+
+以已安装的 Build 564 APK 为基线运行宿主 bench/skill_discovery.py，Creator 接受 reach_shizuku 0.1.0，hostChanges=false。补丁 SHA-256 为 c97514875593c31b505eb1e5db45d2990d196ff8cebcafa69874d543cfedc47a。Node 契约测试使用宿主 skillCatalog 检查单装基础包、组合加载、缺失成员拒绝和指南资源。未在手机安装指南补丁，真实服务授权和恢复仍待验证。

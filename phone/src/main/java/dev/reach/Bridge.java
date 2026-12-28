@@ -14,10 +14,25 @@ import org.json.*;
 
 public final class Bridge extends AccessibilityService {
     static Bridge instance;
+    static java.util.function.Supplier<String> extraStatus;
     final Handler main=new Handler(Looper.getMainLooper());
     final ExecutorService io=Executors.newSingleThreadExecutor();
     final Map<String,String> history=new LinkedHashMap<>();
     Link link;
+    LocalSession local;
+    long lastCapture;
+    void startLocal(Set<String> apps, Set<String> buttons, Set<String> fields, int hours, Messenger peer, int uid) {
+        stop();
+        if(!unlocked() || apps.isEmpty() || !apps.stream().allMatch(Bridge::eligible)) throw new SecurityException();
+        allowed=apps;
+        history.clear();
+        link=new Link(this);
+        link.address="同机 · 不监听网络";
+        try {
+            local=new LocalSession(this,peer,uid,buttons,fields);
+            local.open(hours);
+        } catch(Exception error) { stop(); throw new IllegalStateException(error); }
+    }
     Set<String> allowed=Set.of();
     long until;
     String note="未开放", revision="", signature="";
@@ -43,9 +58,10 @@ public final class Bridge extends AccessibilityService {
         return getSystemService(PowerManager.class).isInteractive() && !getSystemService(KeyguardManager.class).isKeyguardLocked();
     }
     boolean live(Link source) {
-        return link==source && unlocked() && SystemClock.elapsedRealtime()<until;
+        return source!=null && link==source && unlocked() && SystemClock.elapsedRealtime()<until;
     }
     void stop() {
+        if(local!=null) { local.close(); local=null; }
         if(link!=null) link.close();
         link=null;
         revision="";
@@ -72,9 +88,9 @@ public final class Bridge extends AccessibilityService {
         return (link==null ? note : "剩余 "+Math.max(0,(until-SystemClock.elapsedRealtime())/1000)+" 秒\n"+allowed+"\n"+link.address)
             +"\n\n本机最近操作\n"+audit;
     }
-    static final Pattern RISK=Pattern.compile("bank|wallet|pay|auth|otp|passcode|pin code|password|passkey|sign.?in|log.?in|permission|settings|installer|systemui|launcher|keychain|credential|finance|crypto|messaging|contacts|dialer|com.android.phone|google.android.gm|com.android.vending|短信|验证码|支付|银行|转账|密码|登录|授权|付款|认证|购买|删除|发送|purchase|delete|send|[0-9]{4,}",Pattern.CASE_INSENSITIVE);
+    static final Pattern RISK=Pattern.compile("bank|wallet|checkout|subscribe|transfer|submit|install|remove|share|confirm|approve|agree|allow|privacy|account|security|purchase|order|unlock|立即|提交|确认|同意|账户|安全|下单|分享|安装|允许|解锁|pay|auth|otp|passcode|pin code|password|passkey|sign.?in|log.?in|permission|settings|installer|systemui|launcher|keychain|credential|finance|crypto|messaging|contacts|dialer|com.android.phone|google.android.gm|com.android.vending|短信|验证码|支付|银行|转账|密码|登录|授权|付款|认证|购买|删除|发送|purchase|delete|send|[0-9]{4,}",Pattern.CASE_INSENSITIVE);
     static boolean eligible(String p) {
-        return !p.equals("dev.reach") && !p.startsWith("app.vivy.") && !RISK.matcher(p).find();
+        return !p.startsWith("moe.shizuku.") && !p.equals("dev.reach") && !p.startsWith("app.vivy.") && !RISK.matcher(p).find();
     }
     static JSONObject reply(String state) {
         try { return new JSONObject().put("state",state); } catch(Exception e) { throw new AssertionError(e); }
@@ -94,7 +110,7 @@ public final class Bridge extends AccessibilityService {
         String op=q.optString("op"), id=q.optString("id"), pkg=q.optString("pkg"), value=q.optString("value");
         if(!live(source) || pending!=null) { answer.complete(reply("unavailable")); return; }
         if(op.equals("status")) { answer.complete(reply(history.getOrDefault(id,"unknown"))); return; }
-        if(!id.matches("[a-zA-Z0-9_-]{8,48}") || !allowed.contains(pkg) || history.size()>=120 ||
+        if(!id.matches("[a-zA-Z0-9_-]{8,48}") || !allowed.contains(pkg) || history.size()>=(local==null ? 120 : 10000) ||
             !Set.of("launch","observe","click","forward","backward","input").contains(op) ||
             (op.equals("input") && (!value.matches("[\\p{L} ._-]{1,60}") || RISK.matcher(value).find()))) {
             answer.complete(reply("denied")); return;
@@ -107,6 +123,16 @@ public final class Bridge extends AccessibilityService {
             if(pending==answer) { dismiss(); pending=null; }
         });
         try {
+            if(local!=null) {
+                // Let Android finish the previous transition and respect its screenshot rate limit.
+                long wait=Math.max(0,lastCapture+650-SystemClock.elapsedRealtime());
+                main.postDelayed(() -> {
+                    if(answer==pending && live(source)) perform(source,q,answer);
+                    else answer.complete(reply("revoked"));
+                },wait);
+                main.postDelayed(() -> answer.complete(reply("expired")),9000);
+                return;
+            }
             String target="";
             if(!op.equals("launch") && !op.equals("observe")) {
                 Frame f=frame(pkg);
@@ -160,7 +186,7 @@ public final class Bridge extends AccessibilityService {
             if(n==null || !n.isVisibleToUser()) return;
             if(n.getPackageName()==null || !pkg.contentEquals(n.getPackageName())) throw new SecurityException();
             if(++count>240 || depth>30 || n.isPassword() || n.isAccessibilityDataSensitive()) throw new SecurityException();
-            String label=n.isEditable() ? "" : Objects.toString(n.getText(),Objects.toString(n.getContentDescription(),""));
+            String label=n.isEditable() ? Objects.toString(n.getHintText(),"") : Objects.toString(n.getText(),Objects.toString(n.getContentDescription(),""));
             if(RISK.matcher(label).find() || RISK.matcher(Objects.toString(n.getHintText(),"")).find()) throw new SecurityException();
             if(!label.isEmpty() || n.isClickable() || n.isEditable() || n.isScrollable()) {
                 if(nodes.size()>=80) throw new SecurityException();
@@ -201,6 +227,7 @@ public final class Bridge extends AccessibilityService {
             AccessibilityNodeInfo root=getRootInActiveWindow();
             if(root==null || !pkg.contentEquals(root.getPackageName())) throw new SecurityException();
             int window=root.getWindowId();
+            lastCapture=SystemClock.elapsedRealtime();
             takeScreenshotOfWindow(window,getMainExecutor(),new TakeScreenshotCallback() {
                 public void onFailure(int code) { answer.complete(reply("window_unavailable")); }
                 public void onSuccess(ScreenshotResult result) {
@@ -220,6 +247,7 @@ public final class Bridge extends AccessibilityService {
                         signature="";
                         AccessibilityNodeInfo n=f.nodes.get(q.getInt("node"));
                         if(!n.isEnabled() || !pkg.contentEquals(n.getPackageName())) throw new SecurityException();
+                        if(local!=null && !local.permits(n,op)) { answer.complete(reply("denied")); return; }
                         Bundle args=new Bundle();
                         int action;
                         switch(op) {

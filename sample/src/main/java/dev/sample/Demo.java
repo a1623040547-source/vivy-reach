@@ -4,8 +4,14 @@ import android.widget.*;
 public class Demo extends Activity {
     public void onCreate(android.os.Bundle state) {
         super.onCreate(state);
+        if(getPackageName().equals("dev.sample.slate"))
+            getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE);
         ScrollView page=new ScrollView(this);
-        page.setPadding(24,120,24,100);
+        page.setOnApplyWindowInsetsListener((view,insets) -> {
+            android.graphics.Insets bars=insets.getInsets(android.view.WindowInsets.Type.systemBars() | android.view.WindowInsets.Type.displayCutout());
+            view.setPadding(24,bars.top+24,24,bars.bottom+100);
+            return insets;
+        });
         LinearLayout body=new LinearLayout(this);
         body.setOrientation(LinearLayout.VERTICAL);
         page.addView(body);

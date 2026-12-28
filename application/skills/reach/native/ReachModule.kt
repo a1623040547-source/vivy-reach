@@ -6,6 +6,11 @@ import androidx.compose.material3.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import android.os.Handler
+import android.os.Looper
+import android.os.Message
+import android.os.Messenger
+import android.content.Intent
 import java.io.*
 import java.net.*
 import java.security.MessageDigest
@@ -17,11 +22,53 @@ internal class ReachModule : SkillModule, SkillPages {
     override val id = "reach"
     override val actions = setOf("lookup","observe","act")
     override val routes = setOf("device")
-    private class Pairing(val ip:String, val pin:String, val code:String)
+    private class Pairing(val ip:String, val pin:String, val code:String, val inbox:Messenger?=null)
+    private var generation=0
+    @Volatile private var pending:java.util.concurrent.CompletableFuture<JSONObject>?=null
+
+    private fun local(host:Main) {
+        val attempt=if(paired?.inbox!=null) generation else ++generation
+        val callback=Messenger(Handler(Looper.getMainLooper()) { msg ->
+            if(attempt==generation && !host.isDestroyed) {
+                if(msg.what==1 && msg.replyTo!=null) paired=Pairing("Android","","",msg.replyTo)
+                if(msg.what==2) { paired=null; pending?.cancel(false) }
+            }
+            true
+        })
+        val intent=Intent().setClassName("dev.reach","dev.reach.Home")
+            .putExtra("reach.return",callback)
+        host.startActivityForResult(intent,24831)
+    }
+
+    private fun localCall(endpoint:Messenger,q:JSONObject):JSONObject {
+        val result=java.util.concurrent.CompletableFuture<JSONObject>()
+        pending=result
+        try {
+            val msg=Message.obtain()
+            msg.what=1
+            msg.data.putString("request",q.toString())
+            msg.replyTo=Messenger(Handler(Looper.getMainLooper()) { response ->
+                runCatching { JSONObject(response.data.getString("result") ?: "") }
+                    .onSuccess { result.complete(it) }.onFailure { result.completeExceptionally(it) }
+                true
+            })
+            endpoint.send(msg)
+            return result.get(38,java.util.concurrent.TimeUnit.SECONDS)
+        } finally { pending=null }
+    }
+
+    private fun forget() {
+        generation++
+        val endpoint=paired?.inbox
+        paired=null
+        cancel("")
+        if(endpoint!=null) runCatching { endpoint.send(Message.obtain().apply { what=2 }) }
+    }
     private var paired by mutableStateOf<Pairing?>(null)
     @Volatile private var socket:SSLSocket? = null
 
     private fun exchange(p:Pairing, q:JSONObject):JSONObject {
+        if(p.inbox!=null) return localCall(p.inbox,q)
         val address=InetAddress.getByName(p.ip)
         require(address.isSiteLocalAddress)
         val trust=object:X509TrustManager {
@@ -54,13 +101,22 @@ internal class ReachModule : SkillModule, SkillPages {
         var state by remember { mutableStateOf("") }
         var busy by remember { mutableStateOf(false) }
         fun t(en:String,cn:String)=if(zh) cn else en
-        SkillTitle("Reach")
-        SkillNote(t("Control a clean Android 14+ test phone on a private network. Approve each request there. Visible labels go to this chat and model.",
-            "在私有网络内操作 Android 14 以上测试机。每一步都要在对端确认，允许查看的控件文字会进入此会话和模型。"))
         val current=paired
+        var remote by remember { mutableStateOf(false) }
         if(current==null) {
-            SkillNote(t("Open Reach on the phone, enable accessibility, select safe apps and start a 15 minute session.",
-                "在测试机打开 Reach，启用无障碍，选择无敏感数据的应用，开放 15 分钟。"))
+            SkillTitle(t("Use this phone","操作这台手机"))
+            SkillNote(t("Open Reach on this phone. Choose apps, controls and duration. Visible labels are shared with Vivy and its model. Use only non-sensitive screens.",
+                "选择应用、控件和授权时长。可见文字将共享给 Vivy 和模型，请只使用无敏感数据的页面。"))
+            Button(enabled=!busy,onClick={
+                state=""
+                runCatching { local(host) }.onFailure { state=t("Install the Reach companion APK first.","请先安装 Reach 执行端 APK。") }
+            }) { Text(t("Choose apps and authorize","选择应用并授权")) }
+            TextButton(enabled=!busy,onClick={remote=!remote}) {
+                Text(t("Another phone · private network","另一台手机 · 私有网络"))
+            }
+            if(remote) {
+            SkillNote(t("Use the 15 minute remote session with per-step approvals.",
+                "在另一台执行机开启 15 分钟远程会话。每步需在对端确认。"))
             OutlinedTextField(ip,{ip=it.trim()},label={Text(t("Private IPv4","内网 IPv4"))},singleLine=true)
             OutlinedTextField(pin,{pin=it.trim()},label={Text(t("Certificate fingerprint","证书指纹"))},singleLine=true)
             OutlinedTextField(code,{code=it.trim()},label={Text(t("Temporary code","临时口令"))},singleLine=true,visualTransformation=PasswordVisualTransformation())
@@ -77,16 +133,22 @@ internal class ReachModule : SkillModule, SkillPages {
                     }
                 }
             }) { Text(t("Pair","验证并配对")) }
+            }
         } else {
             Text(t("Paired in memory","本次已配对")+" · "+current.ip)
-            SkillNote(t("Ask in chat to inspect an approved package. Screen lock ends the session. Stop on the phone to revoke access immediately.",
+            if(current.inbox!=null) {
+                SkillNote(t("Return to chat and name the app package. Reach stops on screen off. Use the stop button over the app to revoke.",
+                    "返回聊天并说明应用包名。熄屏自动停止，也可点悬浮停止键撤权。"))
+                Button(onClick={runCatching{local(host)}.onFailure{forget()}}) { Text(t("Manage session","管理或续时")) }
+            } else SkillNote(t("Ask in chat to inspect an approved package. Screen lock ends the session. Stop on the phone to revoke access immediately.",
                 "在聊天里提供已授权的包名，例如「查看 dev.sample.amber 的可见控件」。锁屏即结束。立即撤权请在测试机点停止。"))
-            OutlinedButton(onClick={ paired=null; cancel(""); state="" }) { Text(t("Forget phone","忘记设备")) }
+            OutlinedButton(onClick={ forget(); state="" }) { Text(t("Forget phone","忘记设备")) }
         }
         if(state.isNotBlank()) SkillNote(state)
     }
 
     override fun cancel(thread:String) {
+        pending?.cancel(false)
         val active=socket
         kotlin.concurrent.thread { runCatching { active?.close() } }
     }
@@ -105,7 +167,10 @@ internal class ReachModule : SkillModule, SkillPages {
                 val data=runCatching { exchange(peer,q) }.getOrNull()
                 guide.host.runOnUiThread {
                     if(guide.current()) {
-                        if(peer!==paired || data==null) guide.fail("unavailable")
+                        if(peer!==paired || data==null) {
+                            if(peer===paired && peer.inbox!=null && !peer.inbox.binder.isBinderAlive) forget()
+                            guide.fail(if(action=="act") "uncertain" else "unavailable")
+                        }
                         else {
                             val state=data.optString("state")
                             val ok=action=="lookup" || state=="observed" || state=="requested"
@@ -124,7 +189,7 @@ internal class ReachModule : SkillModule, SkillPages {
                 }
             }
         }
-        if(action=="lookup") run()
+        if(action=="lookup" || (peer.inbox!=null && guide.host.skills.fullAccess)) run()
         else guide.confirm("Reach · "+op,request.optString("pkg")+" · "+peer.ip,
             guide.t("Request phone approval","请求手机确认")) { run() }
     }

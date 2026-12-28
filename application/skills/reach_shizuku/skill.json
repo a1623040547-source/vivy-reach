@@ -1,0 +1,15 @@
+{
+  "schema": 2,
+  "hostApi": 1,
+  "runtime": "runtime",
+  "id": "reach_shizuku",
+  "version": "0.1.0",
+  "name": "Reach · Shizuku",
+  "description": "Optional setup and connection status guide for Reach Enhanced. No command execution.",
+  "descriptionZh": "可选增强指南，协助查看本机 Shizuku 状态与手动启用步骤。",
+  "members": ["reach"],
+  "ui": false,
+  "resources": {"setup":"setup.json"},
+  "agentGuide": "On explicit setup requests read setup. Only in an existing authorized local Reach session call reach.lookup with id status_01 and read data.shizuku. Never handle pairing codes or permissions, change settings, execute commands or request additional access to check status. Otherwise guide the user to the enhanced phone app.",
+  "agentGuideZh": "用户需要时查看 setup。仅在已有本机授权时使用 reach.lookup 查询 id 为 status_01 的 data.shizuku。其余情况引导用户打开增强版执行端。不得处理配对码、授权、修改系统设置、执行命令或为查询而额外索权。"
+}

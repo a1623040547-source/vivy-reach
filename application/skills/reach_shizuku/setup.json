@@ -1,0 +1,7 @@
+{
+  "description": "Shizuku · 本机连接与启用",
+  "entries": [
+    {"title":"状态","text":"普通操作无需 Shizuku。没有字段或会话不可用时请用户查看增强版 Reach 的 Shizuku 页。missing 表示未安装，offline 表示未连接，update 需核对服务版本，unsupported 为不支持的身份，permission 待用户授权，denied 已拒绝，ready 表示已连接并有权限。unknown 仅表示没有该操作记录。"},
+    {"title":"引导","text":"只提供 https://shizuku.rikka.app/guide/setup/ 官方说明。用户自行决定是否安装并在可信网络手动配对、启动、授权。不要索取配对码。重启后先检查服务，已配对时通常只需重新启动。拒绝或断开后停止增强操作。屏幕尺寸检查只能由用户在增强页点按。"}
+  ]
+}

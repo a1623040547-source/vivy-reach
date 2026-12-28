@@ -8,4 +8,8 @@
 | [MaaFramework v6.0.0](https://github.com/MaaXYZ/MaaFramework/releases/tag/v6.0.0) · [LGPL-3.0](https://github.com/MaaXYZ/MaaFramework/blob/v6.0.0/LICENSE) | ADB 控制器需设备调试授权，图像识别和自定义控制器可供另行研究。普通无 Root 应用不能因引用框架获得 ADB 权限。此版不链接、不复制、不分发。 |
 | [MaaAssistantArknights v6.23.5](https://github.com/MaaAssistantArknights/MaaAssistantArknights/releases/tag/v6.23.5) · [AGPL-3.0](https://github.com/MaaAssistantArknights/MaaAssistantArknights/blob/v6.23.5/LICENSE) | 特定游戏自动化不属于本任务。未使用代码、模型、模板或二进制。 |
 
-执行端只用 Android 平台 API 和系统 TLS。Gradle 8.13、Android Gradle Plugin 8.13.2、JDK 和 Android SDK 是构建工具，仓内不打包这些工具。Skill 使用宿主提供的 Kotlin、Compose、org.json 和网络权限。测试应用是本仓编写的离线控件样例。
+普通执行端只用 Android 平台 API 和系统 TLS。Gradle 8.13、Android Gradle Plugin 8.13.2、JDK 和 Android SDK 是构建工具，仓内不打包这些工具。Skill 使用宿主提供的 Kotlin、Compose、org.json 和网络权限。测试应用是本仓编写的离线控件样例。
+
+## 可选增强版
+
+仅 enhanced 使用 Maven Central 的 dev.rikka.shizuku API、provider、shared、aidl 13.1.5。上游 [Shizuku-API](https://github.com/RikkaApps/Shizuku-API) 使用 [MIT](enhanced/src/main/assets/Shizuku-API-LICENSE.txt)，版权归 RikkaW。AndroidX Annotation 1.3.0 按 [Apache 2.0](enhanced/src/main/assets/AndroidX-Apache-2.0.txt) 处理。许可文本随增强版 assets 提供。未打包 Shizuku 管理器或服务。官方 API 版本、管理器版本和服务协议版本独立。

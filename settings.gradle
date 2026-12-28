@@ -3,3 +3,4 @@ rootProject.name = 'Reach'
 include ':phone'
 dependencyResolutionManagement { repositories { google(); mavenCentral() } }
 include ':sample'
+include ':enhanced'

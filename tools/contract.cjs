@@ -16,3 +16,19 @@ assert.equal(call({ok:false,code:'declined'}).code,'declined')
 assert.equal(call({ok:true,data:{nodes:[{label:'Amber'}]}},'observe').data.nodes[0].label,'Amber')
 assert.equal(call({ok:true,data:{state:'unknown'}},'lookup').data.state,'unknown')
 console.log('Reach discovery, receipt, uncertainty, decline, observe and lookup passed')
+// Exercise the host composition graph separately from its APK import checks.
+const child='application/skills/reach_shizuku/'
+const guide=Object.fromEntries(['skill.json','setup.json'].map(file=>
+  [child+file,fs.readFileSync(path.join(__dirname,'..',child,file),'utf8')]))
+sandbox.editable=p=>p.startsWith('application/skills/')
+sandbox.toolset=()=>({}) // No package-local recipes.
+sandbox.qualityCatalog=()=>{} // No custom quality rules in either package.
+assert.throws(()=>sandbox.skillCatalog(guide),/Missing Skill member: reach/)
+const base={'application/skills/reach/skill.json':JSON.stringify(manifest)}
+assert.equal(sandbox.skillCatalog(base).length,1)
+const both={...base,...guide}
+const info=sandbox.skillCatalog(both).find(item=>item.id==='reach_shizuku')
+assert.deepEqual([...info.members],['reach'])
+assert.equal(info.actions.length,0)
+assert.equal(sandbox.skillPackage(both,info.id).resource('setup').entries.length,2)
+console.log('Optional guide, base-only and missing member passed')
