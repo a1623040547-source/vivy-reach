@@ -27,7 +27,7 @@ public final class Bridge extends AccessibilityService {
         allowed=apps;
         history.clear();
         link=new Link(this);
-        link.address="同机 · 不监听网络";
+        link.address=getString(R.string.local);
         try {
             local=new LocalSession(this,peer,uid,buttons,fields);
             local.open(hours);
@@ -35,7 +35,8 @@ public final class Bridge extends AccessibilityService {
     }
     Set<String> allowed=Set.of();
     long until;
-    String note="未开放", revision="", signature="";
+    int note=R.string.idle;
+    String revision="", signature="";
     View panel;
     CompletableFuture<JSONObject> pending;
     final BroadcastReceiver off=new BroadcastReceiver() {
@@ -77,12 +78,12 @@ public final class Bridge extends AccessibilityService {
         revision="";
         signature="";
         allowed=Set.of();
-        note="已停止";
+        note=R.string.session;
         dismiss();
         if(pending!=null) pending.complete(reply("revoked"));
         pending=null;
     }
-    void failed(Link source) { if(source==link) { stop(); note="连接服务启动失败，请检查网络和端口"; } }
+    void failed(Link source) { if(source==link) { stop(); note=R.string.network_error; } }
     void begin(Set<String> packages) {
         stop();
         if(!unlocked() || !packages.stream().allMatch(Bridge::eligible)) return;
@@ -94,7 +95,9 @@ public final class Bridge extends AccessibilityService {
         main.postDelayed(() -> { if(link==source) stop(); },900000);
     }
     String sessionStatus() {
-        return (link==null ? note : "剩余 "+Math.max(0,(until-SystemClock.elapsedRealtime())/1000)+" 秒\n"+allowed+"\n"+link.address);
+        return link==null ? getString(note) : getString(R.string.remaining,
+            android.text.format.DateUtils.formatElapsedTime(Math.max(0,(until-SystemClock.elapsedRealtime())/1000)),
+            allowed,link.address);
     }
     static final Pattern RISK=Pattern.compile("bank|wallet|checkout|subscribe|transfer|submit|install|remove|share|confirm|approve|agree|allow|privacy|account|security|purchase|order|unlock|立即|提交|确认|同意|账户|安全|下单|分享|安装|允许|解锁|pay|auth|otp|passcode|pin code|password|passkey|sign.?in|log.?in|permission|settings|installer|systemui|launcher|keychain|credential|finance|crypto|messaging|contacts|dialer|com.android.phone|google.android.gm|com.android.vending|短信|验证码|支付|银行|转账|密码|登录|授权|付款|认证|购买|删除|发送|purchase|delete|send|[0-9]{4,}",Pattern.CASE_INSENSITIVE);
     static boolean eligible(String p) {
@@ -150,27 +153,30 @@ public final class Bridge extends AccessibilityService {
                 AccessibilityNodeInfo root=getRootInActiveWindow();
                 if(root==null || !pkg.contentEquals(root.getPackageName())) throw new SecurityException();
             }
-            String action=Map.of("observe","共享可见控件文字给 Vivy 和模型","click","点击","input","替换输入","forward","向后滚动","backward","向前滚动","launch","切换到应用").get(op);
+            int action=Map.of("observe",R.string.observe,"click",R.string.click,"input",R.string.replace,
+                "forward",R.string.forward,"backward",R.string.backward,"launch",R.string.launch).get(op);
             LinearLayout box=new LinearLayout(this);
             box.setOrientation(LinearLayout.VERTICAL);
             box.setPadding(32,28,32,28);
-            box.setBackgroundColor(0xff103d42);
+            box.setBackgroundColor(0xff171719);
             TextView title=new TextView(this);
             title.setTextColor(0xffffffff);
             title.setTextSize(16);
-            title.setText("Reach  ·  "+pkg+"\n"+action+"  "+target+(op.equals("input")?" → "+value:"")+"\n涉及隐私、账号或资金请拒绝");
+            title.setText(getString(R.string.confirm,pkg,getString(action),target+(op.equals("input")?" → "+value:"")));
             box.addView(title);
             LinearLayout controls=new LinearLayout(this);
             box.addView(controls);
-            for(String s:List.of("拒绝","停止会话","仅允许这次")) {
+            for(int s:List.of(R.string.deny,R.string.end_session,R.string.once)) {
                 Button b=new Button(this);
                 b.setText(s);
                 b.setFilterTouchesWhenObscured(true);
-                controls.addView(b);
+                b.setAllCaps(false);
+                b.setMinimumWidth(0);
+                controls.addView(b,new LinearLayout.LayoutParams(0,-2,1));
                 b.setOnClickListener(v -> {
                     if(answer!=pending) return;
-                    if(s.equals("停止会话")) { stop(); return; }
-                    if(s.equals("拒绝")) { answer.complete(reply("rejected")); return; }
+                    if(s==R.string.end_session) { stop(); return; }
+                    if(s==R.string.deny) { answer.complete(reply("rejected")); return; }
                     dismiss();
                     perform(source,q,answer);
                 });

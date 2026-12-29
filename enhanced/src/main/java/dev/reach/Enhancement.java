@@ -10,14 +10,14 @@ import rikka.shizuku.Shizuku;
 
 /** Only local user gestures can ask for permission or start a diagnostic. */
 public final class Enhancement extends Activity {
-    private static final Map<String,String> COPY=Map.of(
-        "missing","未安装 Shizuku · 普通 Reach 仍可用",
-        "offline","未连接服务 · 打开 Shizuku 查看启动状态",
-        "update","请先更新 Shizuku 至支持 API 13 的版本",
-        "unsupported","仅支持 ADB 模式，拒绝 Root 服务",
-        "permission","已连接 · 等待你在 Shizuku 授权",
-        "denied","授权未通过 · 可在 Shizuku 内管理权限",
-        "ready","已连接 · 已授权 ADB Shell");
+    private static final Map<String,Integer> COPY=Map.of(
+        "missing",R.string.shizuku_missing,
+        "offline",R.string.shizuku_offline,
+        "update",R.string.shizuku_update,
+        "unsupported",R.string.shizuku_unsupported,
+        "permission",R.string.shizuku_permission,
+        "denied",R.string.shizuku_denied,
+        "ready",R.string.shizuku_ready);
     private final Handler main=new Handler(Looper.getMainLooper());
     private final Shizuku.OnBinderReceivedListener received=this::refresh;
     private final Shizuku.OnBinderDeadListener dead=()->{ end(); refresh(); };
@@ -28,7 +28,7 @@ public final class Enhancement extends Activity {
     private Shizuku.UserServiceArgs args;
     private ServiceConnection pending;
     private boolean active;
-    private final Runnable timeout=()->{end();result.setText("未收到结果，未自动重试");};
+    private final Runnable timeout=()->{end();result.setText(getString(R.string.shizuku_timeout));};
 
     private TextView text(String value,int size) {
         TextView v=new TextView(this);
@@ -45,7 +45,7 @@ public final class Enhancement extends Activity {
         v.setFilterTouchesWhenObscured(true);
         v.setOnClickListener(x->{
             try { action.run(); }
-            catch(RuntimeException e) { end(); refresh(); result.setText("当前不可用，请检查服务状态"); }
+            catch(RuntimeException e) { end(); refresh(); result.setText(getString(R.string.shizuku_error)); }
         });
         box.addView(v);
         return v;
@@ -64,23 +64,23 @@ public final class Enhancement extends Activity {
         setContentView(scroll);
         text("Reach  /  Shizuku",25);
         status=text("",18);
-        text("可选增强。普通页面操作无需调试权限。此页只能手动读取屏幕尺寸，不向 Agent 开放命令行。",15);
-        manager=button("打开 Shizuku",()->startActivity(getPackageManager().getLaunchIntentForPackage(PlusApp.MANAGER)));
-        ask=button("请求 Shizuku 授权",()->{
+        text(getString(R.string.shizuku_intro),15);
+        manager=button(getString(R.string.shizuku_open),()->startActivity(getPackageManager().getLaunchIntentForPackage(PlusApp.MANAGER)));
+        ask=button(getString(R.string.shizuku_grant),()->{
             if(unlocked() && "permission".equals(PlusApp.state(this))) Shizuku.requestPermission(41);
             else refresh();
         });
-        test=button("只读检查 · 屏幕尺寸",this::probe);
+        test=button(getString(R.string.shizuku_size),this::probe);
         result=text("",15);
-        text("首次使用请从官方来源安装 Shizuku。在可信 Wi-Fi 下由你开启开发者选项和无线调试，按 Shizuku 指引配对。配对码只在系统和 Shizuku 间确认，勿发给模型。",15);
-        text("在 Shizuku 点启动，回到此页确认授权。重启手机后通常要重新启动服务。断开后仅刷新状态，不重放操作。可在 Shizuku 撤销对 Reach 的授权。",15);
-        button("查看官方启动指南",()->startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse("https://shizuku.rikka.app/guide/setup/"))));
-        button("官方获取页面",()->startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse("https://shizuku.rikka.app/download/"))));
+        text(getString(R.string.shizuku_setup),15);
+        text(getString(R.string.shizuku_instructions),15);
+        button(getString(R.string.shizuku_guide),()->startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse("https://shizuku.rikka.app/guide/setup/"))));
+        button(getString(R.string.shizuku_download),()->startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse("https://shizuku.rikka.app/download/"))));
     }
     private void refresh() {
         if(!active) return;
         String s=PlusApp.state(this);
-        status.setText(COPY.get(s));
+        status.setText(COPY.getOrDefault(s,R.string.shizuku_error));
         ask.setEnabled(s.equals("permission"));
         test.setEnabled(pending==null && s.equals("ready") && unlocked());
         manager.setEnabled(getPackageManager().getLaunchIntentForPackage(PlusApp.MANAGER)!=null);
@@ -120,7 +120,7 @@ public final class Enhancement extends Activity {
                 new Thread(()->{
                     String value;
                     try { value=IDisplayProbe.Stub.asInterface(binder).size(); }
-                    catch(Exception e) { value="服务已断开"; }
+                    catch(Exception e) { value=getString(R.string.shizuku_disconnected); }
                     String shown=value;
                     main.post(()->{
                         if(this==pending) { if(active && unlocked()) result.setText(shown); end(); }

@@ -28,7 +28,7 @@ final class LocalSession {
     void open(int hours) throws RemoteException {
         peer.getBinder().linkToDeath(death,0);
         stop=new Button(owner);
-        stop.setText("Reach · 停止");
+        stop.setText(R.string.stop_overlay);
         stop.setFilterTouchesWhenObscured(true);
         stop.setOnClickListener(v->owner.stop());
         WindowManager.LayoutParams p=new WindowManager.LayoutParams(-2,-2,

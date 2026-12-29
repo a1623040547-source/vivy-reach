@@ -1,0 +1,20 @@
+<resources>
+    <string name="shizuku_missing">Shizuku is not installed. Standard Reach still works.</string>
+    <string name="shizuku_offline">Open Shizuku to check the service.</string>
+    <string name="shizuku_update">Update Shizuku to support API 13.</string>
+    <string name="shizuku_unsupported">Only ADB mode is supported. Root access is blocked.</string>
+    <string name="shizuku_permission">Connected. Grant access in Shizuku.</string>
+    <string name="shizuku_denied">Access denied. Manage it in Shizuku.</string>
+    <string name="shizuku_ready">Connected with ADB shell access.</string>
+    <string name="shizuku_timeout">No result. The check was not repeated.</string>
+    <string name="shizuku_error">Check the Shizuku service and try again.</string>
+    <string name="shizuku_intro">Standard controls work without debugging. This optional check reads screen dimensions. It does not give the agent shell access.</string>
+    <string name="shizuku_open">Open Shizuku</string>
+    <string name="shizuku_grant">Request Shizuku access</string>
+    <string name="shizuku_size">Check screen size</string>
+    <string name="shizuku_setup">Install Shizuku from its official site. On trusted Wi-Fi, follow its instructions for wireless debugging. Keep pairing codes out of chat.</string>
+    <string name="shizuku_instructions">Start the service in Shizuku, then return here. Restart it after reboot. No action is retried automatically. You can revoke access in Shizuku.</string>
+    <string name="shizuku_guide">Setup guide</string>
+    <string name="shizuku_download">Official download</string>
+    <string name="shizuku_disconnected">Service disconnected</string>
+</resources>

@@ -11,17 +11,26 @@ public final class Home extends Activity {
     LinearLayout body;
     final Set<String> selected = new TreeSet<>();
     TextView info, scope, audit;
-    Button settings, stop, revoke;
+    Button settings, stop, revoke, extend;
+    final List<View> connectedViews=new ArrayList<>(), selectedViews=new ArrayList<>();
+    void updateScope() {
+        boolean enabled=Bridge.instance!=null;
+        for(View view:connectedViews) view.setVisibility(enabled ? View.VISIBLE : View.GONE);
+        for(View view:selectedViews) view.setVisibility(enabled && !selected.isEmpty() ? View.VISIBLE : View.GONE);
+        if(extend!=null) extend.setVisibility(enabled && Bridge.instance.local!=null ? View.VISIBLE : View.GONE);
+    }
     final Handler main = new Handler(Looper.getMainLooper());
     final Runnable tick = new Runnable() {
         public void run() {
             Bridge b = Bridge.instance;
-            String status = b == null ? "无障碍服务未开启" : b.link == null
-                ? "无障碍服务已开启 · " + b.note : b.sessionStatus();
+            String status = b == null ? getString(R.string.service_off) : b.link == null
+                ? getString(R.string.service_on, getString(b.note)) : b.sessionStatus();
             settings.setVisibility(b == null ? View.VISIBLE : View.GONE);
             stop.setVisibility(b != null && b.link != null ? View.VISIBLE : View.GONE);
             revoke.setVisibility(b == null ? View.GONE : View.VISIBLE);
+            updateScope();
             String recent=getSharedPreferences("audit",0).getString("recent","");
+            if (recent.isEmpty()) recent=getString(R.string.empty_activity);
             if (!audit.getText().toString().equals(recent)) audit.setText(recent);
             if (!info.getText().toString().equals(status)) info.setText(status);
             main.postDelayed(this, 1000);
@@ -48,8 +57,23 @@ public final class Home extends Activity {
         v.setTextColor(0xff171719);
         v.setBackgroundTintList(android.content.res.ColorStateList.valueOf(0xfff0f1f2));
         v.setElevation(0);
-        body.addView(v);
+        body.addView(v,new LinearLayout.LayoutParams(-2,-2));
         return v;
+    }
+    void primary(Button b) {
+        b.setTextColor(0xffffffff);
+        b.setBackgroundTintList(android.content.res.ColorStateList.valueOf(0xff171719));
+        b.setLayoutParams(new LinearLayout.LayoutParams(-1,-2));
+    }
+    Button textButton(String title,Runnable action) {
+        Button b=button(title,action);
+        b.setBackgroundTintList(null);
+        var attr=new android.util.TypedValue();
+        getTheme().resolveAttribute(android.R.attr.selectableItemBackground,attr,true);
+        b.setBackgroundResource(attr.resourceId);
+        b.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
+        b.setPadding(dp(4),0,dp(4),0);
+        return b;
     }
     public void onCreate(Bundle saved) {
         super.onCreate(saved);
@@ -76,39 +100,46 @@ public final class Home extends Activity {
         boolean here="app.vivy.android.dev".equals(getCallingPackage())
             && getIntent().hasExtra("reach.return");
         boolean fromHost = "app.vivy.action.OPEN_V1".equals(getIntent().getAction());
-        label(here ? "授权本机任务" : "Reach",28).setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
-        if (!here) label("在 Vivy 中发起本机任务，回到此处选择允许操作的应用和控件。仅打开 Reach 不会授权。",16);
+        heading(here ? R.string.task_title : R.string.app_name,26);
+        if (!here) label(getString(R.string.intro),16);
         info = label("",15);
-        stop=button("停止并清除配对", this::stopSession);
+        stop=button(getString(R.string.stop), this::stopSession);
 
         label(getString(R.string.disclosure),15);
         Intent extra=new Intent().setClassName(this,"dev.reach.Enhancement");
         if(extra.resolveActivityInfo(getPackageManager(),0)!=null)
-            button("Shizuku · 可选增强与服务状态",()->startActivity(extra));
-        settings=button("前往无障碍设置，选择 Reach", () -> {
+            button(getString(R.string.enhancement),()->startActivity(extra));
+        settings=button(getString(R.string.settings), () -> {
             try { startActivity(new Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS)); }
-            catch(ActivityNotFoundException | SecurityException unavailable) { toast("系统设置不可用，请检查设备限制。"); }
+            catch(ActivityNotFoundException | SecurityException unavailable) { toast(getString(R.string.settings_error)); }
         });
-        if (!here && !fromHost) label("另一台手机",20);
-        if (!here && !fromHost) label("仅适用于支持远程配对的客户端。只在可信局域网或 VPN 中使用。地址、指纹和口令只填入配对页，请勿发送到聊天。",14);
+        primary(settings);
+        int connectedStart=body.getChildCount();
+        if (!here && !fromHost) heading(R.string.remote,20);
+        if (!here && !fromHost) label(getString(R.string.remote_tip),14);
         if (here || !fromHost) {
-            button("选择测试应用", this::choose);
-            scope=label("尚未选择",14);
+            button(getString(R.string.choose), this::choose);
+            scope=label(getString(R.string.empty),14);
+            scope.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+            for(int i=connectedStart;i<body.getChildCount();i++) connectedViews.add(body.getChildAt(i));
+            int selectedStart=body.getChildCount();
             if(here) {
-                label("仅授权此安装的 Vivy。选中应用可启动、查看和滚动。点击和输入仅允许下列完整名称，多个名称用逗号分开。留空即禁止。",14);
-                EditText buttons=field("可点击的按钮文字，如 Show color");
-                EditText fields=field("可输入的字段提示，如 Color");
+                heading(R.string.controls,18);
+                label(getString(R.string.controls_tip),15);
+                EditText buttons=field(R.string.tap_label, R.string.tap_hint);
+                EditText fields=field(R.string.type_label, R.string.type_hint);
                 Spinner duration=new Spinner(this);
+                describe(duration,R.string.duration);
                 duration.setAdapter(new ArrayAdapter<>(this,android.R.layout.simple_spinner_dropdown_item,
-                        new String[]{"1 小时","4 小时","8 小时"}));
+                        new String[]{getString(R.string.one_hour),getString(R.string.four_hours),getString(R.string.eight_hours)}));
                 body.addView(duration);
-                Button allow=button("授权并返回 Vivy", () -> {
+                Button allow=button(getString(R.string.allow), () -> {
                     Bridge b=Bridge.instance;
-                    if(b==null || selected.isEmpty()) { toast("请先开启服务并选择应用"); return; }
+                    if(b==null || selected.isEmpty()) { toast(getString(R.string.missing)); return; }
                     try {
                         Messenger callback=getIntent().getParcelableExtra("reach.return",Messenger.class);
                         if(callback==null || !callback.getBinder().isBinderAlive()) {
-                            toast("会话已结束，请从 Vivy 重新进入。");
+                            toast(getString(R.string.ended));
                             return;
                         }
                         int uid=getPackageManager().getPackageUid(getCallingPackage(),0);
@@ -117,43 +148,54 @@ public final class Home extends Activity {
                         setResult(RESULT_OK);
                         finish();
                     } catch(IllegalArgumentException ex) {
-                        toast("请只填非敏感控件名，每项最多 64 字，每栏最多 32 项。");
-                    } catch(Exception ex) { toast("未能建立本机会话，请从 Vivy 重新进入。"); }
+                        toast(getString(R.string.invalid));
+                    } catch(Exception ex) { toast(getString(R.string.failed)); }
                 });
-                allow.setTextColor(0xffffffff);
-                allow.setBackgroundTintList(android.content.res.ColorStateList.valueOf(0xff171719));
+                primary(allow);
             } else {
-                button("开放 15 分钟 · 每步确认", () -> {
+                button(getString(R.string.pair), () -> {
                     if (Bridge.instance != null && !selected.isEmpty()) Bridge.instance.begin(Set.copyOf(selected));
-                    else Toast.makeText(this,"请先开启服务并选择应用",Toast.LENGTH_LONG).show();
+                    else Toast.makeText(this,getString(R.string.missing),Toast.LENGTH_LONG).show();
                 });
             }
+            for(int i=selectedStart;i<body.getChildCount();i++) selectedViews.add(body.getChildAt(i));
         }
-        if(here) button("取消并返回 Vivy", this::finish);
-        else if(fromHost) button("返回 Vivy", this::finish);
+        if(here) textButton(getString(R.string.cancel), this::finish);
+        else if(fromHost) textButton(getString(R.string.back), this::finish);
         if((!here || !"app.vivy.action.OPEN_V1".equals(getIntent().getAction())) && Bridge.instance!=null && Bridge.instance.local!=null) {
-            button("续时 1 小时 · 保留原范围", () -> {
+            extend=textButton(getString(R.string.extend), () -> {
                 Bridge b=Bridge.instance;
                 if(b!=null && b.local!=null && b.live(b.link)) {
                     b.local.extend(1);
-                    toast("原授权已延长 1 小时");
+                    toast(getString(R.string.extended));
                     if(here) finish();
-                } else toast("会话已结束，请重新授权");
+                } else toast(getString(R.string.expired));
             });
         }
-        revoke=button("撤销无障碍权限", () -> {
+        revoke=textButton(getString(R.string.revoke), () -> {
             Bridge b = Bridge.instance;
             if (b != null) { b.stop(); b.disableSelf(); }
         });
-        if(!here) button("本机最近操作", () ->
+        if(!here) textButton(getString(R.string.recent), () ->
             audit.setVisibility(audit.isShown() ? View.GONE : View.VISIBLE));
         audit=label("",14);
         audit.setVisibility(View.GONE);
     }
     void stopSession() { if (Bridge.instance != null) Bridge.instance.stop(); }
     void toast(String message) { Toast.makeText(this,message,Toast.LENGTH_LONG).show(); }
-    EditText field(String hint) {
+    void heading(int title,int size) {
+        TextView text=label(getString(title),size);
+        text.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        text.setAccessibilityHeading(true);
+    }
+    void describe(View view,int caption) {
+        view.setId(View.generateViewId());
+        label(getString(caption),14).setLabelFor(view.getId());
+        view.setMinimumHeight(dp(48));
+    }
+    EditText field(int caption,int hint) {
         EditText input=new EditText(this);
+        describe(input,caption);
         input.setSingleLine();
         input.setHint(hint);
         input.setSaveEnabled(false);
@@ -181,16 +223,17 @@ public final class Home extends Activity {
             String p = item.activityInfo.packageName;
             if (Bridge.eligible(p)) apps.put(item.loadLabel(pm)+" · "+p,p);
         }
-        if(apps.isEmpty()) { toast("当前没有可选的测试应用"); return; }
+        if(apps.isEmpty()) { toast(getString(R.string.no_apps)); return; }
         String[] labels = apps.keySet().toArray(new String[0]);
         boolean[] checked = new boolean[labels.length];
         for (int i=0;i<labels.length;i++) checked[i]=selected.contains(apps.get(labels[i]));
-        new AlertDialog.Builder(this).setTitle("仅选无敏感数据的应用").setMultiChoiceItems(labels, checked, (dialog,index,on) -> checked[index]=on)
-            .setPositiveButton("保存", (d,w) -> {
+        new AlertDialog.Builder(this).setTitle(getString(R.string.picker)).setMultiChoiceItems(labels, checked, (dialog,index,on) -> checked[index]=on)
+            .setPositiveButton(getString(R.string.save), (d,w) -> {
                 selected.clear();
                 for(int i=0;i<labels.length;i++) if(checked[i]) selected.add(apps.get(labels[i]));
-                scope.setText(selected.isEmpty() ? "尚未选择" : String.join(", ",selected));
-            }).setNegativeButton("取消",null).show();
+                updateScope();
+                scope.setText(selected.isEmpty() ? getString(R.string.empty) : String.join(", ",selected));
+            }).setNegativeButton(getString(R.string.cancel),null).show();
     }
     protected void onResume() { super.onResume(); tick.run(); }
     protected void onPause() { main.removeCallbacks(tick); super.onPause(); }

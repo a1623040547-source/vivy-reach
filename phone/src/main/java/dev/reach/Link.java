@@ -15,9 +15,9 @@ final class Link implements AutoCloseable {
     private volatile SSLServerSocket server;
     private volatile Socket active;
     private volatile boolean closed;
-    volatile String address = "正在准备临时证书…";
+    volatile String address;
     final String code = UUID.randomUUID().toString().replace("-","").substring(0,20);
-    Link(Bridge owner) { this.owner=owner; }
+    Link(Bridge owner) { this.owner=owner; address=owner.getString(R.string.waiting); }
     public void close() {
         closed=true;
         try { if(server!=null) server.close(); } catch(Exception ignored) {}
@@ -47,7 +47,7 @@ final class Link implements AutoCloseable {
             if(closed) return;
             server=(SSLServerSocket)context.getServerSocketFactory().createServerSocket(47831,2);
             server.setEnabledProtocols(new String[]{"TLSv1.3"});
-            address="地址  "+ips+"\n指纹  "+pin+"\n口令  "+code;
+            address=owner.getString(R.string.address,ips,pin,code);
             while(!closed) {
                 try (Socket s=server.accept()) {
                     active=s;

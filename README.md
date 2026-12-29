@@ -16,9 +16,9 @@ Older revisions offered a source patch for Vivy and required a separate phone ap
 2. Read the disclosure in Reach. Enable the service in Android Accessibility settings yourself and return. Stop if device policy blocks the service.
 3. Select only the offline sample `dev.sample.amber`. Allow the button `Show color` and field `Color` for one hour. Empty lists deny those writes. Full labels are case insensitive and apply across selected apps.
 4. Return to Vivy. Ask it to enter Maple in Color, tap Show color, then verify **Color Maple** on the sample screen. A submitted action alone does not prove the result.
-5. Tap **Reach · 停止** to end access. Use **撤销无障碍权限** to disable the service. Screen off, loss of the service or process death also ends the session.
+5. Tap **Reach · Stop** to end access. Use **Turn off Accessibility for Reach** to disable the service. Screen off, loss of the service or process death also ends the session.
 
-Local actions use Android IPC without a network listener. For a separate remote session, open Reach directly on the target phone. Use a compatible pairing client on a trusted private network. Confirm each action on the target for up to 15 minutes. Keep TCP 47831 private and never paste pairing details into a chat.
+Local actions use Android IPC without a network listener. For a separate remote session, open Reach directly on the target phone. This app provides the target service only. The earlier in-host pairing client is available in Git history at `408ca58`. Remote use requires a separate compatible client on a trusted private network. Confirm each action on the target for up to 15 minutes. Keep TCP 47831 private and never paste pairing details into a chat.
 
 [Integration](INTEGRATION.md) · [Verification](QA.md) · [Optional enhancement](SHIZUKU.md) · [License](LICENSE) · [Notices](NOTICE.md)
 

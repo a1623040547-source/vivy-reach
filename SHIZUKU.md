@@ -12,9 +12,9 @@ python3 tools/check_apks.py
 
 Use a clean test profile. The enhanced build shares the package name with the standard app. Do not overwrite existing installations.
 
-Follow the [official setup](https://shizuku.rikka.app/guide/setup/) on your own trusted device. Keep pairing codes within the official flow. Respect device restrictions. Open **Shizuku · 可选增强与服务状态** in Reach. When connected, request access manually through Shizuku. A denial ends the request. Recheck service availability after reboot.
+Follow the [official setup](https://shizuku.rikka.app/guide/setup/) on your own trusted device. Keep pairing codes within the official flow. Respect device restrictions. Open **Shizuku settings** in Reach. When connected, request access manually through Shizuku. A denial ends the request. Recheck service availability after reboot.
 
-On the unlocked phone, choose **只读检查 · 屏幕尺寸**. Revoke Shizuku access separately from Accessibility and turn off debugging when finished.
+On the unlocked phone, choose **Check screen size**. Revoke Shizuku access separately from Accessibility and turn off debugging when finished.
 
 ## Runtime limits
 

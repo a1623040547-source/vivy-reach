@@ -37,14 +37,14 @@ public final class Probe extends Instrumentation {
                 h.selected.addAll(Set.of(amber,jade));
                 for(int i=0;i<h.body.getChildCount();i++) {
                     View v=h.body.getChildAt(i);
-                    if(v instanceof Button && ((Button)v).getText().toString().contains("开放")) v.performClick();
+                    if(v instanceof Button && ((Button)v).getText().toString().equals(h.getString(R.string.pair))) v.performClick();
                 }
                 link=b.link;
             });
-            for(int n=0;n<100 && !link.address.contains("指纹");n++) Thread.sleep(150);
-            if(!link.address.contains("指纹")) throw new AssertionError("listener failed");
+            for(int n=0;n<100 && !link.address.contains("Fingerprint");n++) Thread.sleep(150);
+            if(!link.address.contains("Fingerprint")) throw new AssertionError("listener failed");
             ip=link.address.split("\\[")[1].split("[,\\]]")[0];
-            String pin=link.address.split("指纹  ")[1].split("\n")[0];
+            String pin=link.address.split("Fingerprint ")[1].split("\n")[0];
             ctx=SSLContext.getInstance("TLSv1.3");
             ctx.init(null,new TrustManager[]{new X509TrustManager(){
                 public X509Certificate[] getAcceptedIssuers(){return new X509Certificate[0];}
