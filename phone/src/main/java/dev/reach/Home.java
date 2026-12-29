@@ -12,6 +12,8 @@ public final class Home extends Activity {
     final Set<String> selected = new TreeSet<>();
     TextView info, scope, audit;
     Button settings, stop, revoke, extend;
+    private boolean introduction;
+    private boolean here, fromHost;
     final List<View> connectedViews=new ArrayList<>(), selectedViews=new ArrayList<>();
     void updateScope() {
         boolean enabled=Bridge.instance!=null;
@@ -23,6 +25,15 @@ public final class Home extends Activity {
     final Runnable tick = new Runnable() {
         public void run() {
             Bridge b = Bridge.instance;
+            if (introduction) {
+                if (b == null) {
+                    main.postDelayed(this, 1000);
+                    return;
+                }
+                // A return from Settings can activate the service after onResume.
+                // Protect the window before creating any session or audit views.
+                showProtectedControls();
+            }
             String status = b == null ? getString(R.string.service_off) : b.link == null
                 ? getString(R.string.service_on, getString(b.note)) : b.sessionStatus();
             settings.setVisibility(b == null ? View.VISIBLE : View.GONE);
@@ -77,7 +88,10 @@ public final class Home extends Activity {
     }
     public void onCreate(Bundle saved) {
         super.onCreate(saved);
-        getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
+        here="app.vivy.android.dev".equals(getCallingPackage()) && getIntent().hasExtra("reach.return");
+        fromHost="app.vivy.action.OPEN_V1".equals(getIntent().getAction());
+        introduction=!getIntent().hasExtra("reach.return") && Bridge.instance==null;
+        if(!introduction) getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
         ScrollView page = new ScrollView(this);
         body = new LinearLayout(this);
         body.setOrientation(LinearLayout.VERTICAL);
@@ -97,22 +111,42 @@ public final class Home extends Activity {
         body.setPadding(dp(22),dp(18),dp(22),dp(24));
         page.addView(body);
         setContentView(page);
-        boolean here="app.vivy.android.dev".equals(getCallingPackage())
-            && getIntent().hasExtra("reach.return");
-        boolean fromHost = "app.vivy.action.OPEN_V1".equals(getIntent().getAction());
+        if (introduction) {
+            heading(R.string.app_name,26);
+            label(getString(R.string.intro),16);
+            label(getString(R.string.disclosure),15);
+            heading(R.string.setup,18);
+            label(getString(R.string.service_off),15);
+            primary(settingsButton());
+            enhancementButton();
+            if (fromHost) textButton(getString(R.string.back), this::finish);
+            return;
+        }
+        showProtectedControls();
+    }
+    private void enhancementButton() {
+        Intent extra=new Intent().setClassName(this,"dev.reach.Enhancement");
+        if(extra.resolveActivityInfo(getPackageManager(),0)!=null)
+            button(getString(R.string.enhancement),()->startActivity(extra));
+    }
+    private Button settingsButton() {
+        return button(getString(R.string.settings), () -> {
+            try { startActivity(new Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS)); }
+            catch(ActivityNotFoundException | SecurityException unavailable) { toast(getString(R.string.settings_error)); }
+        });
+    }
+    private void showProtectedControls() {
+        if (introduction) getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
+        introduction=false;
+        body.removeAllViews();
         heading(here ? R.string.task_title : R.string.app_name,26);
         if (!here) label(getString(R.string.intro),16);
         info = label("",15);
         stop=button(getString(R.string.stop), this::stopSession);
 
         label(getString(R.string.disclosure),15);
-        Intent extra=new Intent().setClassName(this,"dev.reach.Enhancement");
-        if(extra.resolveActivityInfo(getPackageManager(),0)!=null)
-            button(getString(R.string.enhancement),()->startActivity(extra));
-        settings=button(getString(R.string.settings), () -> {
-            try { startActivity(new Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS)); }
-            catch(ActivityNotFoundException | SecurityException unavailable) { toast(getString(R.string.settings_error)); }
-        });
+        enhancementButton();
+        settings=settingsButton();
         primary(settings);
         int connectedStart=body.getChildCount();
         if (!here && !fromHost) heading(R.string.remote,20);
@@ -227,13 +261,15 @@ public final class Home extends Activity {
         String[] labels = apps.keySet().toArray(new String[0]);
         boolean[] checked = new boolean[labels.length];
         for (int i=0;i<labels.length;i++) checked[i]=selected.contains(apps.get(labels[i]));
-        new AlertDialog.Builder(this).setTitle(getString(R.string.picker)).setMultiChoiceItems(labels, checked, (dialog,index,on) -> checked[index]=on)
+        AlertDialog picker=new AlertDialog.Builder(this).setTitle(getString(R.string.picker)).setMultiChoiceItems(labels, checked, (dialog,index,on) -> checked[index]=on)
             .setPositiveButton(getString(R.string.save), (d,w) -> {
                 selected.clear();
                 for(int i=0;i<labels.length;i++) if(checked[i]) selected.add(apps.get(labels[i]));
                 updateScope();
                 scope.setText(selected.isEmpty() ? getString(R.string.empty) : String.join(", ",selected));
-            }).setNegativeButton(getString(R.string.cancel),null).show();
+            }).setNegativeButton(getString(R.string.cancel),null).create();
+        picker.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
+        picker.show();
     }
     protected void onResume() { super.onResume(); tick.run(); }
     protected void onPause() { main.removeCallbacks(tick); super.onPause(); }
