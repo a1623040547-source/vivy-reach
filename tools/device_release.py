@@ -29,14 +29,28 @@ def manifest(apk, tag, expected):
     activities = re.findall(r"(?ms)^( +)E: activity .*?(?=^\1E: |\Z)", tree)
     verify(len(activities)==1 and '="dev.reach.Home"' in tree, "Expected only Reach Home")
     home = tree.split('="dev.reach.Home"', 1)[1].split("E: service",1)[0]
+    verify(re.search(r'android:exported\([^)]*\)=true', home.split("E:", 1)[0]),
+           "Reach entry must be exported")
     verify(any('="app.vivy.action.OPEN_V1"' in group and '="android.intent.category.DEFAULT"' in group
                for group in home.split("E: intent-filter")[1:]), "Missing default Vivy entry")
-    verify('="app.vivy.id"' in home and '="reach"' in home and '="app.vivy.localSession"' in home,
+    metadata = [part.split("E:", 1)[0] for part in home.split("E: meta-data")[1:]]
+    verify(any('="app.vivy.id"' in part and '="reach"' in part for part in metadata) and
+           any('="app.vivy.localSession"' in part and re.search(r'android:value\([^)]*\)=true', part)
+               for part in metadata),
            "Missing app metadata")
     return dict(id="reach", runtime="device", hostApi=1, package="dev.reach",
                 versionCode=int(revision[1]), signerSha256=expected, bytes=apk.stat().st_size,
                 tag=tag, asset=apk.name, sha256=hashlib.sha256(apk.read_bytes()).hexdigest())
 
+def check_update(previous, current):
+    for key in ("id", "runtime", "hostApi", "package", "signerSha256"):
+        verify(previous.get(key) == current[key], "Incompatible update: " + key)
+    verify(current["versionCode"] > previous["versionCode"], "Increment versionCode")
+    verify(current["tag"] != previous["tag"], "Use a new release tag")
+
 if __name__ == "__main__":
-    verify(len(sys.argv)==4, "Usage: device_release.py APK TAG APPROVED_CERT_SHA256")
-    print(json.dumps(manifest(Path(sys.argv[1]), sys.argv[2], sys.argv[3]), indent=2))
+    verify(len(sys.argv) in (4, 5), "Usage: device_release.py APK TAG APPROVED_CERT_SHA256 [PREVIOUS_MANIFEST]")
+    current = manifest(Path(sys.argv[1]), sys.argv[2], sys.argv[3])
+    if len(sys.argv) == 5:
+        check_update(json.loads(Path(sys.argv[4]).read_text()), current)
+    print(json.dumps(current, indent=2))
