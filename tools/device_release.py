@@ -11,6 +11,14 @@ def verify(condition, reason):
     if not condition:
         raise SystemExit(reason)
 
+PUBLIC_HOST_CERT = "b3e4551bee3a815fee6ccde8167b6058df6d8c27d78d7604ea32de6cede1ee9c"
+
+def check_signer(certs, expected):
+    verify("android debug" not in certs.lower(), "Debug signing identity is not a release identity")
+    verify(expected != PUBLIC_HOST_CERT, "Do not sign Reach with the public host identity")
+    verify(re.findall(r"Signer #\d+ certificate SHA-256 digest: ([a-f0-9]{64})", certs) == [expected],
+           "Expected one approved signer")
+
 def manifest(apk, tag, expected):
     tools = Path(os.environ["ANDROID_HOME"]) / "build-tools" / os.getenv("BUILD_TOOLS", "36.0.0")
     def run(tool, *args):
@@ -19,13 +27,16 @@ def manifest(apk, tag, expected):
     verify(re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9._-]{0,90}\.apk", apk.name), "Invalid asset name")
     verify(0 < apk.stat().st_size <= 128 * 1024**2, "Invalid size")
     certs = run("apksigner", "verify", "--print-certs", apk)
-    verify("Android Debug" not in certs, "Debug signing identity is not a release identity")
-    verify(re.findall(r"Signer #\d+ certificate SHA-256 digest: ([a-f0-9]{64})", certs) == [expected],
-           "Expected one approved signer")
+    check_signer(certs, expected)
     badging = run("aapt2", "dump", "badging", apk)
     revision = re.search(r"package: name='dev.reach' versionCode='([1-9][0-9]*)' versionName='1\.0\.0'", badging)
     verify(revision and "application-debuggable" not in badging, "Wrong package, version or build type")
     tree = run("aapt2", "dump", "xmltree", apk, "--file", "AndroidManifest.xml")
+    verify("launchable-activity: name='dev.reach.Home'" in badging and
+           re.search(r"application: label='Reach' icon='[^']+'",badging), "Missing launcher entry or icon")
+    verify(all('="'+value+'"' in tree for value in (
+        "dev.reach.Availability", "app.vivy.action.STATUS_V1", "dev.reach.Bridge",
+        "android.permission.BIND_ACCESSIBILITY_SERVICE")), "Missing status or accessibility service")
     activities = re.findall(r"(?ms)^( +)E: activity .*?(?=^\1E: |\Z)", tree)
     verify(len(activities)==1 and '="dev.reach.Home"' in tree, "Expected only Reach Home")
     home = tree.split('="dev.reach.Home"', 1)[1].split("E: service",1)[0]

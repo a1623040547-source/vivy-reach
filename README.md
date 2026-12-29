@@ -1,34 +1,25 @@
-# Reach for Vivy
+# Reach
 
-Reach lets a Vivy chat interact with visible Android controls on a device you own. You choose the apps, buttons, fields and duration. The Vivy Skill handles chat requests. A separate Android app checks permissions and performs each action.
+Reach is a standalone Android app for inspecting and operating visible controls on a phone you own. A compatible Vivy chat can ask Reach to launch an approved app, observe visible labels, scroll, tap a named button or fill a named field. You choose the scope in Reach.
 
-**Use an unlocked Android 14+ test device without personal data.** Visible labels and the approved scope can reach the configured model and remain in chat history. Avoid accounts, messaging, financial apps, authentication and system permissions. Filtering can miss sensitive text.
+**Use an unlocked Android 14+ test phone without personal data.** Visible labels, selected apps and allowed controls can reach your model provider and remain in chat history. Filtering can miss sensitive content. Avoid accounts, purchases, messaging, authentication and system permissions.
 
-| Mode | Transport | Approval |
-| --- | --- | --- |
-| Same device | Local Android IPC, no listening port | Choose a scope for 1, 4 or 8 hours. |
-| Second device | Private IPv4 network with pinned TLS 1.3 | Confirm each step on the target for up to 15 minutes. |
+## Install
 
-[Skill source](application/skills/reach/) · [Install from a project chat](INTEGRATION.md)
+Use a [reviewed release](https://github.com/a1623040547-source/vivy-reach/releases) of the standard app (`dev.reach`). A host with device-release support can also inspect the repository at a pinned release commit. Check the publisher, digest and device app identity, then complete Android installation yourself. If there is no signed release and matching device manifest yet, use the [source build guide](INTEGRATION.md) on a clean test device.
 
-## Try the sample
+Older revisions offered a source patch for Vivy and required a separate phone app. Keep an existing installation intact if the signing identity differs. A built-in Skill with the same ID can prevent discovery. Resolve that conflict in Vivy before binding. Opening Reach alone never grants access.
 
-1. [Build and install](INTEGRATION.md) the Android app, offline samples and Vivy Skill. The standard build needs no Shizuku service.
-2. Open **Skills → Reach → 选择应用并授权** in Vivy. Enable Reach in Android Accessibility settings yourself, read the disclosure and return. Stop if device policy blocks access.
-3. Select only `dev.sample.amber`. Allow the button `Show color` and the field `Color` for one hour. Empty lists deny those writes. Multiple names are comma-separated, case-insensitive full labels shared by all selected apps.
-4. In chat, ask “Open the only approved app, enter Maple in Color, tap Show color and verify the result.” Check for **Color Maple** on the [sample screen](evidence/maple630.png), then return to the [conversation](evidence/model630.png). A request receipt alone cannot establish the result.
-5. Tap **Reach · 停止** to end access. Turning off the display, losing the service or ending the process also ends the grant. Unlocking will not resume it. Disable the Accessibility service separately in Android settings when finished.
+## Try a local task
 
-Authorized chats in the same Vivy process share the grant. **管理或续时** adds an hour without expanding its scope. Choosing apps again ends the old grant. Cancelling a chat or losing the network may leave an issued request pending. Stop it on the target device.
+1. In Vivy, select the installed Reach app and verify the binding. Start a task that requires Reach. A launch-only host cannot establish a control session.
+2. Read the disclosure in Reach. Enable the service in Android Accessibility settings yourself and return. Stop if device policy blocks the service.
+3. Select only the offline sample `dev.sample.amber`. Allow the button `Show color` and field `Color` for one hour. Empty lists deny those writes. Full labels are case insensitive and apply across selected apps.
+4. Return to Vivy. Ask it to enter Maple in Color, tap Show color, then verify **Color Maple** on the sample screen. A submitted action alone does not prove the result.
+5. Tap **Reach · 停止** to end access. Use **撤销无障碍权限** to disable the service. Screen off, loss of the service or process death also ends the session.
 
-## Second device
+Local actions use Android IPC without a network listener. For a separate remote session, open Reach directly on the target phone. Use a compatible pairing client on a trusted private network. Confirm each action on the target for up to 15 minutes. Keep TCP 47831 private and never paste pairing details into a chat.
 
-Launch Reach directly on the target, choose the apps and open a short session. Use only a trusted LAN or private VPN. Keep TCP 47831 off the public internet. In Vivy, expand **另一台手机** and enter the address, full fingerprint and temporary passphrase shown by Reach. Keep pairing details out of chat and logs. Verify the app and action on the target before approving each request. Stop there if uncertain.
+[Integration](INTEGRATION.md) · [Verification](QA.md) · [Optional enhancement](SHIZUKU.md) · [License](LICENSE) · [Notices](NOTICE.md)
 
-[Integration and limits](INTEGRATION.md) · [Optional Shizuku checks](SHIZUKU.md) · [Testing](QA.md) · [License](LICENSE) · [Notices](NOTICE.md)
-
-For private testing with consent. This project makes no claim of eligibility for Google Play distribution. Review the [Accessibility API policy](https://support.google.com/googleplay/android-developer/answer/10964491?hl=en).
-
-## License
-
-Original work is available under [MITNC-1.0](LICENSE). It excludes certain parties and is not OSI-approved. Third-party terms still apply.
+Original work uses MITNC-1.0, a custom license with eligibility restrictions. Review Android's [Accessibility API policy](https://support.google.com/googleplay/android-developer/answer/10964491?hl=en) before distribution.

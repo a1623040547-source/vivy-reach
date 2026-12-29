@@ -93,10 +93,8 @@ public final class Bridge extends AccessibilityService {
         io.execute(source::listen);
         main.postDelayed(() -> { if(link==source) stop(); },900000);
     }
-    String status() {
-        String audit=getSharedPreferences("audit",0).getString("recent","");
-        return (link==null ? note : "剩余 "+Math.max(0,(until-SystemClock.elapsedRealtime())/1000)+" 秒\n"+allowed+"\n"+link.address)
-            +"\n\n本机最近操作\n"+audit;
+    String sessionStatus() {
+        return (link==null ? note : "剩余 "+Math.max(0,(until-SystemClock.elapsedRealtime())/1000)+" 秒\n"+allowed+"\n"+link.address);
     }
     static final Pattern RISK=Pattern.compile("bank|wallet|checkout|subscribe|transfer|submit|install|remove|share|confirm|approve|agree|allow|privacy|account|security|purchase|order|unlock|立即|提交|确认|同意|账户|安全|下单|分享|安装|允许|解锁|pay|auth|otp|passcode|pin code|password|passkey|sign.?in|log.?in|permission|settings|installer|systemui|launcher|keychain|credential|finance|crypto|messaging|contacts|dialer|com.android.phone|google.android.gm|com.android.vending|短信|验证码|支付|银行|转账|密码|登录|授权|付款|认证|购买|删除|发送|purchase|delete|send|[0-9]{4,}",Pattern.CASE_INSENSITIVE);
     static boolean eligible(String p) {

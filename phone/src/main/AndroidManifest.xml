@@ -1,7 +1,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.INTERNET"/>
     <queries><package android:name="app.vivy.android.dev"/><intent><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent></queries>
-    <application android:theme="@android:style/Theme.Material.Light.NoActionBar" android:allowBackup="false" android:usesCleartextTraffic="false" android:label="Reach">
+    <application android:icon="@mipmap/ic_launcher" android:theme="@android:style/Theme.Material.Light.NoActionBar" android:allowBackup="false" android:usesCleartextTraffic="false" android:label="Reach">
         <activity android:name=".Home" android:exported="true">
             <intent-filter><action android:name="app.vivy.action.OPEN_V1"/><category android:name="android.intent.category.DEFAULT"/></intent-filter>
             <meta-data android:name="app.vivy.localSession" android:value="true"/><meta-data android:name="app.vivy.id" android:value="reach"/>

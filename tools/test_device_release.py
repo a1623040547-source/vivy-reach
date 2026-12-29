@@ -5,7 +5,7 @@ import re
 import subprocess
 import sys
 import tempfile
-from device_release import manifest, check_update
+from device_release import manifest, check_update, check_signer, PUBLIC_HOST_CERT
 
 def reject(fn, *args):
     try:
@@ -25,6 +25,8 @@ with tempfile.TemporaryDirectory() as folder:
                     "--out", apk, sys.argv[1]], check=True)
     certs = subprocess.check_output([signer, "verify", "--print-certs", apk], text=True)
     digest = re.search(r"certificate SHA-256 digest: ([0-9a-f]{64})", certs)[1]
+    reject(check_signer, certs.replace(digest, PUBLIC_HOST_CERT), PUBLIC_HOST_CERT)
+    reject(check_signer, certs + "\nSigner #1 certificate DN: CN=Android Debug", digest)
     current = manifest(apk, "test-current", digest)
     assert len(current) == 10 and current["runtime"] == "device"
     reject(manifest, apk, "test-current", "0" * 64)

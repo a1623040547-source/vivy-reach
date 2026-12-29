@@ -6,11 +6,11 @@ The enhanced executor adds a manual screen-size check. Ordinary Reach actions wo
 
 ```sh
 gradle --max-workers 1 :enhanced:assembleDebug
-adb -s "$SERIAL" install -r enhanced/build/outputs/apk/debug/enhanced-debug.apk
+adb -s "$SERIAL" install enhanced/build/outputs/apk/debug/enhanced-debug.apk
 python3 tools/check_apks.py
 ```
 
-The enhanced build replaces the standard executor and interrupts active tasks. Debug version codes are 5 and 4 respectively. To return, build the standard variant with the same signature and a compatible version code. Preserve user data.
+Use a clean test profile. The enhanced build shares the package name with the standard app. Do not overwrite existing installations.
 
 Follow the [official setup](https://shizuku.rikka.app/guide/setup/) on your own trusted device. Keep pairing codes within the official flow. Respect device restrictions. Open **Shizuku · 可选增强与服务状态** in Reach. When connected, request access manually through Shizuku. A denial ends the request. Recheck service availability after reboot.
 
