@@ -6,9 +6,11 @@ Reach is a standalone Android app for inspecting and operating visible controls 
 
 ## Install
 
-Use a [reviewed release](https://github.com/a1623040547-source/vivy-reach/releases) of the standard app (`dev.reach`). A host with device-release support can also inspect the repository at a pinned release commit. Check the publisher, digest and device app identity, then complete Android installation yourself. If there is no signed release and matching device manifest yet, use the [source build guide](INTEGRATION.md) on a clean test device.
+In a Vivy build that supports device apps, ask to install Reach from [this repository](https://github.com/a1623040547-source/vivy-reach). Check the app identity and complete installation in Android. Alternatively, install the [standard APK](https://github.com/a1623040547-source/vivy-reach/releases/download/v1.0.0-r11/Reach-1.0.0-r11.apk) on the same device. Open Applications in Vivy to check the binding. Opening the app grants no access.
 
-Older revisions offered a source patch for Vivy and required a separate phone app. Keep an existing installation intact if the signing identity differs. A built-in Skill with the same ID can prevent discovery. Resolve that conflict in Vivy before binding. Opening Reach alone never grants access.
+The [device manifest](application/skills/reach/skill.json) pins the package, signing certificate and file digest. Updates replace only `dev.reach`. Removing it in Android ends access. Neither operation rebuilds Vivy.
+
+**Existing users.** A host with the original source extension needs a one-time migration. A compatible host can retire an unchanged copy after verifying the installed app. Keep local edits and resolve conflicts first. Android cannot update a debug-signed installation with the release certificate. Keep that installation intact until you have decided how to preserve its data. Permissions never transfer.
 
 ## Try a local task
 

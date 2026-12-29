@@ -1,0 +1,12 @@
+{
+  "id": "reach",
+  "runtime": "device",
+  "hostApi": 1,
+  "package": "dev.reach",
+  "versionCode": 11,
+  "signerSha256": "59a11a40f72d5a3ff42396f343ed35d08687d2cfb966048090393dff19729d6f",
+  "bytes": 66289,
+  "tag": "v1.0.0-r11",
+  "asset": "Reach-1.0.0-r11.apk",
+  "sha256": "7f76b1dffbc522894029405128ba4c8e957334625076006e6bb067fc94ea7ebe"
+}
