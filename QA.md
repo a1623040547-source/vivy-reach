@@ -7,3 +7,20 @@
 5. On a separate, clean test installation, use the optional sample and phone instrumentation with a trusted private network. Confirm remote actions manually. Never automate Accessibility consent. Separate fixture evidence, model responses and device observations.
 
 Historical screenshots under `evidence/` predate the standalone release flow. They do not certify this revision.
+
+## Optional offline image check
+
+Use [MaaFramework](https://github.com/MaaXYZ/MaaFramework/tree/v6.0.0) on a QA workstation to check a visible outcome. This tool has no device connection. It accepts PNG files from a disposable test environment, never a live display. Do not use personal screenshots.
+
+Capture a reference result, a fresh successful repeat, the unchanged screen, a near miss and an unrelated screen. Keep orientation, density, locale, display and font size fixed. Measure the rectangle around the **result**, excluding the input field. For the sample at 1080 × 2340 and 440 dpi, the result was at left 24, top 416, width 260, height 53. Adjust to the actual screen.
+
+```sh
+python3 -m venv /tmp/reach-qa-env
+/tmp/reach-qa-env/bin/python -m pip install --only-binary=:all: maafw==6.0.0 Pillow
+/tmp/reach-qa-env/bin/python tools/check_frames.py maple.png --region 24 416 260 53 \
+    --hit repeat.png --miss ready.png short.png other.png
+```
+
+Use a separate frame with “Color Map” for short.png. At a threshold of 0.70 this near miss matched “Color Maple” in our sample. At 0.95 it was correctly rejected. Recalibrate against negative examples for each new target. A successful recognition job can report a miss. Inspect the hit flag and check actual text where available.
+
+For the Applications list, use the Reach row as the reference, a return and a reinstall as hits, and the removed state as a miss. Compare the installed host digest before and after. Keep the chat receipt and the target application's state separately. A visual match cannot identify who performed an action or establish authorization.

@@ -4,11 +4,11 @@
 
 | 核对对象 | 取舍 |
 | --- | --- |
-| [Vivy 629.1](https://github.com/a1623040547-source/Vivy/tree/af91ac2)、[旧基线 72722d2](https://github.com/a1623040547-source/Vivy/tree/72722d2c95d6bfebdb8366b30ccd9bedcd14f6b0) 与 [Fluorite](https://github.com/a1623040547-source/vivy-fluorite) | 参照外部包、SkillModule 和 Creator 契约，复用宿主的页面、工具发现、授权交互及构建。两者均采用 MITNC-1.0。仓内没有宿主、主题素材或签名材料。 |
-| [MaaFramework v6.0.0](https://github.com/MaaXYZ/MaaFramework/releases/tag/v6.0.0) · [LGPL-3.0](https://github.com/MaaXYZ/MaaFramework/blob/v6.0.0/LICENSE) | ADB 控制器需设备调试授权，图像识别和自定义控制器可供另行研究。普通无 Root 应用不能因引用框架获得 ADB 权限。此版不链接、不复制、不分发。 |
+| [Vivy 629.1](https://github.com/a1623040547-source/Vivy/tree/af91ac2)、[旧基线 72722d2](https://github.com/a1623040547-source/Vivy/tree/72722d2c95d6bfebdb8366b30ccd9bedcd14f6b0) 与 [Fluorite](https://github.com/a1623040547-source/vivy-fluorite) | 早期版本参照外部包和 Creator 契约。当前版本为独立 Android 应用，宿主通过设备清单发现和核验安装包。两者均采用 MITNC-1.0。仓内没有宿主、主题素材或签名材料。 |
+| [MaaFramework v6.0.0](https://github.com/MaaXYZ/MaaFramework/releases/tag/v6.0.0) · [LGPL-3.0](https://github.com/MaaXYZ/MaaFramework/blob/v6.0.0/LICENSE) | 可选的桌面离线验证脚本使用 maafw 的模板匹配与无设备控制器，依赖由测试人员单独安装。仓库和发行包不分发框架或模型。未使用 MAA 的 ADB 控制器。 |
 | [MaaAssistantArknights v6.23.5](https://github.com/MaaAssistantArknights/MaaAssistantArknights/releases/tag/v6.23.5) · [AGPL-3.0](https://github.com/MaaAssistantArknights/MaaAssistantArknights/blob/v6.23.5/LICENSE) | 特定游戏自动化不属于本任务。未使用代码、模型、模板或二进制。 |
 
-普通执行端只用 Android 平台 API 和系统 TLS。Gradle 8.13、Android Gradle Plugin 8.13.2、JDK 和 Android SDK 是构建工具，仓内不打包这些工具。Skill 使用宿主提供的 Kotlin、Compose、org.json 和网络权限。测试应用是本仓编写的离线控件样例。
+普通执行端只用 Android 平台 API 和系统 TLS。Gradle 8.13、Android Gradle Plugin 8.13.2、JDK 和 Android SDK 是构建工具，仓内不打包这些工具。设备端的权限与网络配置独立于宿主。测试应用是本仓编写的离线控件样例。
 
 ## 可选增强版
 
