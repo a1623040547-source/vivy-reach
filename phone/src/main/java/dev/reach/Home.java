@@ -250,7 +250,9 @@ public final class Home extends Activity {
         return Set.copyOf(names);
     }
     void choose() {
-        if (Bridge.instance != null) Bridge.instance.stop();
+        // A fresh task may be choosing its own draft while another task is running.
+        Bridge owner = Bridge.instance;
+        Link editing = owner != null && owner.allowed.equals(selected) ? owner.link : null;
         TreeMap<String,String> apps = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
         var pm = getPackageManager();
         for (var item : pm.queryIntentActivities(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER),0)) {
@@ -263,8 +265,13 @@ public final class Home extends Activity {
         for (int i=0;i<labels.length;i++) checked[i]=selected.contains(apps.get(labels[i]));
         AlertDialog picker=new AlertDialog.Builder(this).setTitle(getString(R.string.picker)).setMultiChoiceItems(labels, checked, (dialog,index,on) -> checked[index]=on)
             .setPositiveButton(getString(R.string.save), (d,w) -> {
+                Set<String> next = new TreeSet<>();
+                for (int i=0;i<labels.length;i++) if (checked[i]) next.add(apps.get(labels[i]));
+                if (next.equals(selected)) return;
+                // Never revoke a replacement session, even if it has the same scope.
+                if (editing != null && Bridge.instance == owner && owner.link == editing) owner.stop();
                 selected.clear();
-                for(int i=0;i<labels.length;i++) if(checked[i]) selected.add(apps.get(labels[i]));
+                selected.addAll(next);
                 updateScope();
                 scope.setText(selected.isEmpty() ? getString(R.string.empty) : String.join(", ",selected));
             }).setNegativeButton(getString(R.string.cancel),null).create();

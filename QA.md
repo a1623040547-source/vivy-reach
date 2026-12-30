@@ -24,3 +24,5 @@ python3 -m venv /tmp/reach-qa-env
 Use a separate frame with “Color Map” for short.png. At a threshold of 0.70 this near miss matched “Color Maple” in our sample. At 0.95 it was correctly rejected. Recalibrate against negative examples for each new target. A successful recognition job can report a miss. Inspect the hit flag and check actual text where available.
 
 For the Applications list, use the Reach row as the reference, a return and a reinstall as hits, and the removed state as a miss. Compare the installed host digest before and after. Keep the chat receipt and the target application's state separately. A visual match cannot identify who performed an action or establish authorization.
+
+Run `python3 tools/test_picker.py` with JDK 17+ for the app picker lifecycle. This exercises the actual dialog callbacks and revocation method with simulated Android views and tasks. On an authorized test device, cancel a changed selection and verify the same session still responds. Save a different scope and verify the old session is revoked without automatically authorizing the new scope.
