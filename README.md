@@ -6,7 +6,7 @@ Reach is a standalone Android app for inspecting and operating visible controls 
 
 ## Install
 
-In a Vivy build that supports device apps, ask to install Reach from [this repository](https://github.com/a1623040547-source/vivy-reach). Check the app identity and complete installation in Android. Alternatively, install the [standard APK](https://github.com/a1623040547-source/vivy-reach/releases/download/v1.0.0-r11/Reach-1.0.0-r11.apk) on the same device. Open Applications in Vivy to check the binding. Opening the app grants no access.
+In a Vivy build that supports device apps, ask to install Reach from [this repository](https://github.com/a1623040547-source/vivy-reach). Check the app identity and complete installation in Android. Alternatively, install the [standard APK](https://github.com/a1623040547-source/vivy-reach/releases/download/v1.0.0-r12/Reach-1.0.0-r12.apk) on the same device. Open Applications in Vivy to check the binding. Opening the app grants no access.
 
 The [device manifest](application/skills/reach/skill.json) pins the package, signing certificate and file digest. Updates replace only `dev.reach`. Removing it in Android ends access. Neither operation rebuilds Vivy.
 
