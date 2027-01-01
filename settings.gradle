@@ -1,6 +1,13 @@
 pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
 rootProject.name = 'Reach'
-include ':phone'
 dependencyResolutionManagement { repositories { google(); mavenCentral() } }
 include ':sample'
-include ':enhanced'
+
+// An independent repository does not imply a standalone product.
+def policy = new groovy.json.JsonSlurper().parse(file('distribution.json'))
+if (policy.id != 'reach' || policy.distribution != 'builtin' || policy.available != false)
+    throw new GradleException('Review host integration before changing distribution')
+gradle.projectsLoaded {
+    if (gradle.rootProject.subprojects*.name != ['sample'])
+        throw new GradleException('Standalone Reach modules are retired')
+}

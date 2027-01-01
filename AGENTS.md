@@ -6,4 +6,4 @@ Test only on your own clean devices. Verify the AVD and target an explicit seria
 
 Only enhanced may depend on Shizuku. Keep both normal modes independent. Do not add arbitrary commands, paths or Binder forwarding. Stop on denial. Never replay an uncertain write.
 
-Use one Gradle worker. Generate a device manifest only from a reviewed, approved signed release. Verify the installed source and follow [QA](QA.md) through Skills, Android authorization, chat and the target screen. Report protocol, model and device outcomes separately. Review licenses and staged paths. Exclude certificates, APKs, real chats and personal logs.
+Use one Gradle worker. Check the reserved host identity with tools/test_device_release.py. Do not produce a standalone release. Report protocol, model and device outcomes separately. Review licenses and staged paths. Exclude certificates, APKs, real chats and personal logs.

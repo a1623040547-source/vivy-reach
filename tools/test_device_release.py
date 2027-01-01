@@ -1,11 +1,8 @@
-"""Offline release contract check. Use only an unsigned local release APK."""
+"""Offline release contract check. No device access required."""
 from pathlib import Path
-import os
-import re
-import subprocess
-import sys
-import tempfile
-from device_release import manifest, check_update, check_signer, PUBLIC_HOST_CERT
+import json
+import xml.etree.ElementTree as ET
+from device_release import manifest, check_signer, PUBLIC_HOST_CERT
 
 def reject(fn, *args):
     try:
@@ -14,25 +11,26 @@ def reject(fn, *args):
         return
     raise AssertionError("Unsafe release accepted")
 
-with tempfile.TemporaryDirectory() as folder:
-    apk = Path(folder) / "test.apk"
-    key = Path(folder) / "test.jks"
-    signer = Path(os.environ["ANDROID_HOME"]) / "build-tools" / os.getenv("BUILD_TOOLS", "36.0.0") / "apksigner"
-    subprocess.run(["keytool", "-genkeypair", "-alias", "test", "-keystore", key,
-                    "-storepass", "fixture", "-keyalg", "RSA", "-validity", "1",
-                    "-dname", "CN=Disposable Test"], check=True)
-    subprocess.run([signer, "sign", "--ks", key, "--ks-pass", "pass:fixture",
-                    "--out", apk, sys.argv[1]], check=True)
-    certs = subprocess.check_output([signer, "verify", "--print-certs", apk], text=True)
-    digest = re.search(r"certificate SHA-256 digest: ([0-9a-f]{64})", certs)[1]
-    reject(check_signer, certs.replace(digest, PUBLIC_HOST_CERT), PUBLIC_HOST_CERT)
-    reject(check_signer, certs + "\nSigner #1 certificate DN: CN=Android Debug", digest)
-    current = manifest(apk, "test-current", digest)
-    assert len(current) == 10 and current["runtime"] == "device"
-    reject(manifest, apk, "test-current", "0" * 64)
-    previous = dict(current, tag="test-old", versionCode=current["versionCode"] - 1)
-    check_update(previous, current)
-    for mismatch in (dict(package="dev.other"), dict(signerSha256="0"*64),
-                     dict(versionCode=current["versionCode"]), dict(tag=current["tag"])):
-        reject(check_update, dict(previous, **mismatch), current)
-    print("Device manifest and update contract passed", current["versionCode"])
+root = Path(__file__).resolve().parents[1]
+policy = json.loads((root / "distribution.json").read_text())
+
+def validate(record, android=None, outputs=()):
+    if record != {"id":"reach","distribution":"builtin","available":False,"legacyPackage":"dev.reach"}:
+        raise SystemExit("Unexpected capability or release declaration")
+    if any(p.suffix in (".apk",".aab") for p in outputs):
+        raise SystemExit("Unexpected standalone artifact")
+    if android is not None:
+        key = "{http://schemas.android.com/apk/res/android}name"
+        if any(node.get(key) == "android.intent.category.LAUNCHER" for node in ET.parse(android).iter("category")):
+            raise SystemExit("Unexpected launcher entry")
+
+validate(policy, outputs=list(root.glob("release/**/*")))
+assert not (root / "application/skills/reach/skill.json").exists()
+old = json.loads((root / "tests/fixtures/legacy-device.json").read_text())
+reject(validate, old)
+reject(validate, dict(policy, available=True))
+reject(validate, policy, root / "phone/src/main/AndroidManifest.xml")
+reject(validate, policy, None, [Path(old["asset"])])
+reject(manifest, Path(old["asset"]), old["tag"], old["signerSha256"])
+reject(check_signer, "", PUBLIC_HOST_CERT)
+print("Reserved built-in: legacy catalog, false availability, launcher, APK and release rejected")
